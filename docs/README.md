@@ -13,3 +13,4 @@
 | `project-management.md` | Roles, milestones, dependencies, risks | TG-17 |
 | `supervisor-feedback.md` | Supervisor comments and decisions | TG-15 |
 | `presentations/` | Pre-defense presentations (PDF) | TG-15 |
+| `methodology.md` | Methodology, methods and approach of the work | TG-61 |
