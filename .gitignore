@@ -14,6 +14,7 @@ dist/
 
 # Data 
 data/raw/
+data/interim/
 data/processed/
 *.tif
 *.tiff
