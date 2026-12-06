@@ -18,9 +18,9 @@ The project builds an interpretable model that maps how susceptible districts of
 
 **Target users.** Akimat urban planning departments, emergency services (MES) planners, residents choosing or insuring housing, researchers and students.
 
-**Expected outcomes.** Susceptibility maps (5 classes) for 3–4 cities; per-factor explanation for any location; a city-to-city comparison report; a web prototype with an interactive map; a validated model (AUC and error analysis).
+**Expected outcomes.** Susceptibility maps (5 classes) for 3-4 cities; per-factor explanation for any location; a city-to-city comparison report; a web prototype with an interactive map; a validated model (AUC and error analysis).
 
-**Scope.** In: susceptibility, 8–10 factors (terrain, drainage, land use), 3–4 cities (candidates: Astana, Petropavl, Atyrau, Oral), open data, web map. Out: real-time forecasting and warnings, hydrodynamic simulation, damage in money. Details: [`docs/project-proposal.md`](docs/project-proposal.md).
+**Scope.** In: susceptibility, 8-10 factors (terrain, drainage, land use), 3-4 cities (candidates: Astana, Petropavl, Atyrau, Oral), open data, web map. Out: real-time forecasting and warnings, hydrodynamic simulation, damage in money. Details: [`docs/project-proposal.md`](docs/project-proposal.md).
 
 ### Team
 
@@ -84,7 +84,7 @@ Current stage: requirements, analysis and design (pre-defense 1, 24 October 2026
 
 | Done for pre-defense 1 | Next |
 |---|---|
-| Proposal, survey (n = 22), literature review, existing systems, technology comparison, requirements, diagrams, mockups, evaluation plan | Interviews with 3–5 users (TG-7), clickable Figma prototype (TG-13), AHP weights and city list (TG-16), data collection (TG-18) |
+| Proposal, survey (n = 22), literature review, existing systems, technology comparison, requirements, diagrams, mockups, evaluation plan | Interviews with 3-5 users (TG-7), clickable Figma prototype (TG-13), AHP weights and city list (TG-16), data collection (TG-18) |
 
 **Known limitations:** the survey sample is mostly Astana students; interviews are not done yet; no runnable code yet (planned from November 2026).
 
