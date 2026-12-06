@@ -1,0 +1,48 @@
+# TG-21 template. No demonstration weights or real-city outputs.
+# Fill only from approved TG-16 and TG-19 inputs.
+# Paths are relative to this YAML file.
+factors: {}
+# Structure of each entry, without invented class boundaries or scores:
+# factor_name:
+#   path: path/to/factor.tif
+#   classes: []
+#   scores: []
+#   boundaries: null
+pairwise_matrix: null
+
+ahp:
+  cr_threshold: 0.1
+  rtol: 1.0e-7
+  atol: 1.0e-10
+split:
+  test_fraction: 0.3
+  seed: 42
+  max_states: 100000
+quantiles:
+  n_classes: 5
+  method: linear
+  nodata: 0
+index_nodata: -9999.0
+
+inventory:
+  points: null
+  mask: null
+  evaluation_mask: null
+  crs: EPSG:4326
+  x_column: longitude
+  y_column: latitude
+  label_column: label
+  block_column: block_id
+
+output:
+  directory: ../../data/processed/baselines/REPLACE_RUN_ID
+  index_cog:
+    dtype: float32
+    compression: DEFLATE
+    blocksize: 256
+    overview_resampling: AVERAGE
+  class_cog:
+    dtype: uint8
+    compression: DEFLATE
+    blocksize: 256
+    overview_resampling: NEAREST
