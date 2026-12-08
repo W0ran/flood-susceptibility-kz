@@ -1,5 +1,6 @@
 import argparse
 import math
+import warnings
 from contextlib import ExitStack
 from pathlib import Path
 
@@ -10,7 +11,7 @@ from rasterio.merge import merge
 
 SOURCE = "https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com"
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-CONFIG_PATH = Path(__file__).with_name("config.example.yaml")
+CONFIG_PATH = PROJECT_ROOT / "config" / "cities.yaml"
 RAW_DIR = PROJECT_ROOT / "data" / "raw"
 
 
@@ -29,9 +30,23 @@ def check_bbox(bbox):
 
 
 def get_city_bbox(city, config_path=CONFIG_PATH):
-    with open(config_path, encoding="utf-8") as file:
-        cities = yaml.safe_load(file)["cities"]
+    """Compatibility helper; the sole bundled city configuration is config/cities.yaml."""
+    from .config import load_settings
 
+    path = Path(config_path)
+    with path.open(encoding="utf-8") as file:
+        raw = yaml.safe_load(file)
+    if "config" in raw:
+        return get_city_bbox(city, (path.parent / raw["config"]).resolve())
+    if "grid" in raw:
+        return tuple(load_settings(path).city(city).urban_bbox)
+    # Explicit user-supplied legacy files remain readable; none are bundled.
+    warnings.warn(
+        "Legacy cities/bbox schema is deprecated; use config/cities.yaml",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    cities = raw["cities"]
     name = city.strip().lower()
     if name not in cities:
         raise ValueError(f"Unknown city: {city}. Available: {', '.join(cities)}")
@@ -100,7 +115,9 @@ def download_dem(city, bbox, output_dir=RAW_DIR):
 
 def main():
     parser = argparse.ArgumentParser(description="Download Copernicus DEM for a city")
-    parser.add_argument("--city", required=True, help="astana, petropavlovsk, atyrau, uralsk")
+    parser.add_argument(
+        "--city", required=True, help="canonical city ID or alias from config/cities.yaml"
+    )
     parser.add_argument("--bbox", nargs=4, type=float, metavar=("W", "S", "E", "N"))
     args = parser.parse_args()
 

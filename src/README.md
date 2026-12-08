@@ -33,3 +33,5 @@ Shared rules:
 - `model/` – AHP, Frequency Ratio and Random Forest models, SHAP explanations
 - `api/` – FastAPI service: map tiles, explanations, city comparison, export
 - `web/` – React + Leaflet client
+
+TG-20 integration reuses `flood_inventory.py` and `flood_optical.py` through `pipeline.inventory`.

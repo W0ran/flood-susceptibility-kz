@@ -1,7 +1,6 @@
-
 import numpy as np
 
-from src.pipeline.flood_inventory import (
+from pipeline.flood_inventory import (
     MIN_DISTANCE,
     SCALE,
     get_crs,
@@ -10,13 +9,9 @@ from src.pipeline.flood_inventory import (
 
 
 def test_city_crs():
-    assert get_crs(
-        (71.25, 51.05, 71.65, 51.31)
-    ) == "EPSG:32642"
+    assert get_crs((71.25, 51.05, 71.65, 51.31)) == "EPSG:32642"
 
-    assert get_crs(
-        (51.70, 47.01, 52.09, 47.23)
-    ) == "EPSG:32639"
+    assert get_crs((51.70, 47.01, 52.09, 47.23)) == "EPSG:32639"
 
 
 def test_balanced_sampling():
@@ -43,13 +38,9 @@ def test_minimum_distance():
 
     points = np.array(result[0] + result[1]) * SCALE
 
-    differences = (
-        points[:, None, :] - points[None, :, :]
-    )
+    differences = points[:, None, :] - points[None, :, :]
 
-    distances = np.linalg.norm(
-        differences, axis=2
-    )
+    distances = np.linalg.norm(differences, axis=2)
 
     np.fill_diagonal(distances, np.inf)
 
