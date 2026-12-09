@@ -24,6 +24,7 @@ from pipeline.aoi import aoi_bounds
 from pipeline.config import Settings
 from pipeline.grid import Grid, grid_for_bbox, utm_epsg
 from pipeline.paths import INTERIM_DIR, RAW_DIR, interim_dir, raw_dir
+from pipeline.publish import write_raster
 
 CATEGORICAL = {"worldcover"}
 
@@ -38,11 +39,30 @@ def city_grid(settings: Settings, city_id: str) -> Grid:
     return grid_for_bbox(bbox, settings.resolution_m, utm_epsg(*city.center))
 
 
+def output_format(layer: str, nodata: float = -9999.0) -> tuple[str, float]:
+    """dtype and NoData of an aligned layer."""
+    return ("uint8", 0) if layer in CATEGORICAL else ("float32", nodata)
+
+
+def matches_grid(path: Path, grid: Grid, dtype: str, nodata: float) -> bool:
+    """True if an aligned file is readable and sits exactly on `grid`."""
+    try:
+        with rasterio.open(path) as src:
+            return (
+                src.crs == grid.crs
+                and src.transform.almost_equals(grid.transform)
+                and (src.width, src.height) == (grid.width, grid.height)
+                and src.count == 1
+                and src.dtypes[0] == dtype
+                and src.nodata == nodata
+            )
+    except Exception:
+        return False
+
+
 def align_raster(src_path: Path, grid: Grid, out_path: Path, nodata: float = -9999.0) -> Path:
     layer = src_path.stem
-    categorical = layer in CATEGORICAL
-    dtype = "uint8" if categorical else "float32"
-    dst_nodata = 0 if categorical else nodata
+    dtype, dst_nodata = output_format(layer, nodata)
     with rasterio.open(src_path) as src:
         destination = np.full((grid.height, grid.width), dst_nodata, dtype=dtype)
         reproject(
@@ -54,10 +74,7 @@ def align_raster(src_path: Path, grid: Grid, out_path: Path, nodata: float = -99
             dst_nodata=dst_nodata,
             resampling=resampling_for(layer),
         )
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    with rasterio.open(out_path, "w", **grid.profile(dtype=dtype, nodata=dst_nodata)) as dst:
-        dst.write(destination, 1)
-    return out_path
+    return write_raster(out_path, destination, grid.profile(dtype=dtype, nodata=dst_nodata))
 
 
 def run(
@@ -75,9 +92,12 @@ def run(
     out = []
     for src in sources:
         target = interim_dir(city_id, interim_root) / src.name
+        dtype, nodata = output_format(src.stem, settings.nodata)
         if target.exists() and not force:
-            out.append(target)
-            continue
+            if matches_grid(target, grid, dtype, nodata):
+                out.append(target)
+                continue
+            print(f"[{city_id}] {src.name}: cached file is not on the current grid, re-aligning")
         out.append(align_raster(src, grid, target, settings.nodata))
         print(f"[{city_id}] aligned {src.name} ({resampling_for(src.stem).name})")
     print(f"[{city_id}] grid EPSG:{grid.crs.to_epsg()}, {grid.width} x {grid.height} cells")

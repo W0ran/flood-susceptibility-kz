@@ -80,3 +80,29 @@ def test_all_layers_share_the_grid(settings, tmp_path):
 def test_run_without_downloads(settings, tmp_path):
     with pytest.raises(SystemExit, match="download"):
         run(settings, "oral", raw_root=tmp_path, interim_root=tmp_path / "o")
+
+
+def test_cached_output_on_another_grid_is_realigned(settings, tmp_path, grid, capsys):
+    # review of PR #17, F2: an output left from another AOI must not be reused
+    raw = tmp_path / "raw" / "kulsary"
+    raw.mkdir(parents=True)
+    _write(raw / "dem.tif", np.ones((200, 200), "float32"), 53.6, 47.2, 0.004, nodata=-9999.0)
+    stale = tmp_path / "out" / "kulsary" / "dem.tif"
+    stale.parent.mkdir(parents=True)
+    _write(stale, np.zeros((10, 10), "float32"), 53.6, 47.2, 0.01, nodata=-9999.0)
+    [out] = run(settings, "kulsary", raw_root=tmp_path / "raw", interim_root=tmp_path / "out")
+    with rasterio.open(out) as a:
+        assert a.crs == grid.crs and a.transform == grid.transform
+        assert (a.width, a.height) == (grid.width, grid.height)
+    assert "not on the current grid" in capsys.readouterr().out
+
+
+def test_cached_output_on_the_grid_is_reused(settings, tmp_path):
+    raw = tmp_path / "raw" / "kulsary"
+    raw.mkdir(parents=True)
+    _write(raw / "dem.tif", np.ones((200, 200), "float32"), 53.6, 47.2, 0.004, nodata=-9999.0)
+    kwargs = {"raw_root": tmp_path / "raw", "interim_root": tmp_path / "out"}
+    [first] = run(settings, "kulsary", **kwargs)
+    stamp = first.stat().st_mtime_ns
+    [again] = run(settings, "kulsary", **kwargs)
+    assert again.stat().st_mtime_ns == stamp

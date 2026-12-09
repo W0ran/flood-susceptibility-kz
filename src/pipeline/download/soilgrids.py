@@ -17,6 +17,8 @@ from rasterio.enums import Resampling
 from rasterio.transform import from_bounds
 from rasterio.vrt import WarpedVRT
 
+from pipeline.publish import is_valid_raster, write_raster
+
 VRT_URL = "/vsicurl?max_retry=3&retry_delay=1&list_dir=no&url=https://files.isric.org/soilgrids/latest/data/{prop}/{prop}_{depth}_mean.vrt"
 PROPERTIES = ("clay", "sand", "silt")
 DEPTHS = ("0-5cm", "5-15cm", "15-30cm")
@@ -47,7 +49,6 @@ def read_to_bbox(source: str, bbox, out_path: Path, res: float = RESOLUTION_DEG)
             nodata=NODATA,
         ) as vrt:
             data = vrt.read(1)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
     profile = {
         "driver": "GTiff",
         "crs": "EPSG:4326",
@@ -59,9 +60,8 @@ def read_to_bbox(source: str, bbox, out_path: Path, res: float = RESOLUTION_DEG)
         "nodata": NODATA,
         "compress": "deflate",
     }
-    with rasterio.open(out_path, "w", **profile) as dst:
-        dst.write(np.where(data == NODATA, NODATA, np.round(data)).astype("int16"), 1)
-    return out_path
+    values = np.where(data == NODATA, NODATA, np.round(data)).astype("int16")
+    return write_raster(out_path, values, profile)
 
 
 def fetch(
@@ -71,7 +71,7 @@ def fetch(
     for prop in PROPERTIES:
         for depth in DEPTHS:
             out = out_dir / f"{layer_name(prop, depth)}.tif"
-            if not out.exists() or force:
+            if force or not is_valid_raster(out):
                 read_to_bbox(source_template.format(prop=prop, depth=depth), bbox, out)
             paths.append(out)
     return paths
