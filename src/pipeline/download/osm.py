@@ -29,6 +29,7 @@ OVERPASS_URLS = (
 )
 WATERWAYS = ("river", "stream", "canal", "drain", "ditch")
 LAYERS = ("rivers", "water", "buildings")
+VERSION = "OpenStreetMap via Overpass API (snapshot at download time)"
 
 
 def build_query(bbox, timeout_s: int = 300) -> str:

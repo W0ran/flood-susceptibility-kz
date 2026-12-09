@@ -3,7 +3,9 @@
     python -m pipeline download --city petropavl                 # every source
     python -m pipeline download --city all --source worldcover   # one source
 
-Downloads are skipped when the file already exists (use --force to redo).
+Downloads are skipped when a valid file already exists (use --force to redo).
+Each source that is actually fetched is recorded with its UTC time in
+data/raw/<city>/provenance.json (see pipeline.provenance).
 """
 
 from __future__ import annotations
@@ -12,6 +14,7 @@ import importlib
 from collections.abc import Callable
 from pathlib import Path
 
+from pipeline import provenance
 from pipeline.aoi import aoi_bounds
 from pipeline.config import Settings
 from pipeline.paths import RAW_DIR, raw_dir
@@ -42,6 +45,7 @@ def run(
     failed: dict[str, str] = {}
     for source in sources or list(SOURCES):
         print(f"[{city_id}] {source} ...", flush=True)
+        before = provenance.snapshot(out_dir)
         try:
             results[source] = fetcher(source)(bbox, out_dir, tiles_dir, force=force)
         except SystemExit:
@@ -50,6 +54,9 @@ def run(
             failed[source] = f"{type(exc).__name__}: {exc}"
             print(f"[{city_id}] {source} FAILED: {failed[source]}", flush=True)
         else:
+            module = importlib.import_module(SOURCES[source])
+            written = provenance.changed(before, provenance.snapshot(out_dir))
+            provenance.record(out_dir, source, written, getattr(module, "VERSION", None))
             print(f"[{city_id}] {source} done", flush=True)
     if failed:
         raise SystemExit(f"[{city_id}] failed sources: {', '.join(failed)}")

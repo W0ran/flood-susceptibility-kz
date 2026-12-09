@@ -24,6 +24,7 @@ PROPERTIES = ("clay", "sand", "silt")
 DEPTHS = ("0-5cm", "5-15cm", "15-30cm")
 RESOLUTION_DEG = 0.0025  # ~250 m at the equator, ~150-170 m E-W at our latitudes
 NODATA = -32768
+VERSION = "SoilGrids 2.0 (files.isric.org/soilgrids/latest)"
 
 
 def layer_name(prop: str, depth: str) -> str:
