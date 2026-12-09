@@ -6,7 +6,11 @@ Taiga: #8 «Обзор литературы» (first version, pre-defense 1), #6
 
 Changes after pre-defense 1: the committee noted that only 5 of 12 sources were from the last five years. 14 publications were added (12 of them from 2021–2026), and the review is now grouped by theme with a comparison of approaches.
 
-Bibliographic data checked against publisher or indexing pages (DOAJ, Springer, MDPI, Elsevier, dblp): first version on 21 October 2026, new entries (marked ★) on 3 December 2026.
+Bibliographic data checked against publisher or indexing pages (DOAJ, Springer, MDPI, Elsevier, dblp): first version on 21 October 2026, new entries (marked ★) on 3 December 2026. After the review of PR #19 all records were checked again against Crossref and the publisher pages on 9 December 2026; where a field (pages, issue) is not published, it is left out rather than guessed.
+
+Numbering: references are numbered in the order they first appear in this document. The DOCX report has its own first-appearance numbering; Appendix A of the report maps both.
+
+Scope: this is a focused review of the publications listed here, not a systematic search. Statements about what is missing in the literature refer to these 26 publications.
 
 ## 1. Analysis table
 
@@ -17,7 +21,7 @@ Bibliographic data checked against publisher or indexing pages (DOAJ, Springer, 
 | 1 | Saaty, 1990 | How to make a decision: The analytic hierarchy process | European Journal of Operational Research, 48(1), 9–26. doi:10.1016/0377-2217(90)90057-I | AHP theory | Pairwise comparison gives consistent criteria weights | Weights stay subjective | AHP baseline (expert weights, CR < 0.1) |
 | 2 | Rahmati, Pourghasemi & Zeinivand, 2016 | Flood susceptibility mapping using frequency ratio and weights-of-evidence models in the Golastan Province, Iran | Geocarto International, 31(1), 42–70. doi:10.1080/10106049.2015.1041559 | Frequency Ratio, Weights-of-Evidence; Iran | Simple bivariate models reach good accuracy | Ignore interactions between factors | Frequency Ratio baseline |
 | 3 | Tehrany, Pradhan & Jebur, 2014 | Flood susceptibility mapping using a novel ensemble weights-of-evidence and support vector machine models in GIS | Journal of Hydrology, 512, 332–343. doi:10.1016/j.jhydrol.2014.03.008 | WoE + SVM ensemble; Malaysia | Ensemble beats single models; factor ranking | Older ML, no explanation of single predictions | Ensemble idea, factor ranking |
-| 4 ★ | Singha, Chakraborty, Sahoo, Pham & Xuan, 2025 | A novel framework for flood susceptibility assessment using hybrid analytic hierarchy process-based machine learning methods | Natural Hazards. doi:10.1007/s11069-025-07335-8 | Hybrid AHP + ML | Expert weighting and ML are combined in one framework | Expert part remains subjective; static factors | Supports keeping AHP as a reference next to ML |
+| 4 ★ | Singha, Chakraborty, Sahoo, Pham & Xuan, 2025 | A novel framework for flood susceptibility assessment using hybrid analytic hierarchy process-based machine learning methods | Natural Hazards, 121(11), 13765–13810. doi:10.1007/s11069-025-07335-8 | Hybrid AHP + ML | Expert weighting and ML are combined in one framework | Expert part remains subjective; static factors | Supports keeping AHP as a reference next to ML |
 
 ### B. Machine learning and ensembles
 
@@ -36,7 +40,7 @@ Bibliographic data checked against publisher or indexing pages (DOAJ, Springer, 
 | 10 | Lundberg & Lee, 2017 | A unified approach to interpreting model predictions | Advances in Neural Information Processing Systems 30 (NeurIPS 2017), 4765–4774 | SHAP values | Consistent, additive per-feature attributions for any model | Explains the model, not the real world | Per-factor explanation for every cell |
 | 11 ★ | Pradhan, Lee, Dikshit & Kim, 2023 | Spatial flood susceptibility mapping using an explainable artificial intelligence (XAI) model | Geoscience Frontiers, 14(6), 101625. doi:10.1016/j.gsf.2023.101625 | CNN + SHAP; Jinju, South Korea | AUROC 0.884; land use and soil attributes most important; argues that black-box models are rarely used by stakeholders | Explanations shown as plots for experts, not as a tool for residents | Main argument for SHAP; we deliver explanations through a web map |
 | 12 ★ | Aydin & Iban, 2023 | Predicting and analyzing flood susceptibility using boosting-based ensemble machine learning algorithms with SHapley Additive exPlanations | Natural Hazards, 116(3), 2957–2991. doi:10.1007/s11069-022-05793-y | NGBoost, LightGBM, CatBoost, RF, GB, XGBoost, AdaBoost + SHAP; 14 factors; Adana, Türkiye | SHAP: low elevation, low slope, closeness to rivers, agriculture, sparse vegetation raise susceptibility | One province; no city comparison | Factor groups and how to read SHAP results |
-| 13 ★ | Tella, Pham, Zahidi & Fai, 2025 | Advancing flood susceptibility mapping with explainable AI: a novel application of Accumulated Local Effects (ALE) | Water Resources Management. doi:10.1007/s11269-025-04430-0 | Ensemble models + ALE; urban area | ALE shows threshold effects of factors that logistic regression oversimplifies; ensembles with XAI in cities are still underexplored | Single city | ALE as a check of SHAP dependence plots; urban XAI gap |
+| 13 ★ | Tella, Pham, Zahidi, Fai & Ibrahim, 2026 | Advancing flood susceptibility mapping with explainable AI: a novel application of Accumulated Local Effects (ALE) | Water Resources Management, 40(4), 140. doi:10.1007/s11269-025-04430-0 (online 18 Feb 2026) | LR, RF, XGBoost + ALE; urban area | Ensembles outperform LR (accuracy 94%, AUC 0.98); ALE shows threshold effects of factors that logistic regression oversimplifies | Single city | ALE as a check of SHAP dependence plots; urban XAI gap |
 
 ### D. Remote sensing and flood inventories
 
@@ -51,7 +55,7 @@ Bibliographic data checked against publisher or indexing pages (DOAJ, Springer, 
 | # | Authors, year | Title | Source | Method / data / area | Key finding | Limitation | What we use |
 |---|---|---|---|---|---|---|---|
 | 17 ★ | Ploton et al., 2020 | Spatial validation reveals poor predictive performance of large-scale ecological mapping models | Nature Communications, 11, 4540. doi:10.1038/s41467-020-18321-y | Random vs spatial cross-validation; forest biomass mapping | Validation that ignores spatial structure gives over-optimistic accuracy; spatial validation can show near-zero real predictive power | Different domain (ecology) | Spatially blocked validation of all our models |
-| 18 ★ | Pourzangbar, Oberle, Kron & Franca, 2025 | Analysis of the utilization of machine learning to map flood susceptibility | Journal of Flood Risk Management, 18, e70042. doi:10.1111/jfr3.70042 | Critical review of ML flood susceptibility studies | Few studies test generalisation; tree models may overfit on scarce data; snowmelt and other factors are often missing; interpretability is limited | Review | Checklist of weaknesses we address: transfer test, snowmelt factor, explanations |
+| 18 ★ | Pourzangbar, Oberle, Kron & Franca, 2025 | Analysis of the utilization of machine learning to map flood susceptibility | Journal of Flood Risk Management, 18(2), e70042. doi:10.1111/jfr3.70042 | Critical review of ML flood susceptibility studies | Few studies test generalisation; tree models may overfit on scarce data; snowmelt and other factors are often missing; interpretability is limited | Review | Checklist of weaknesses we address: transfer test, snowmelt factor, explanations |
 
 ### F. Global context and exposure
 
@@ -64,54 +68,62 @@ Bibliographic data checked against publisher or indexing pages (DOAJ, Springer, 
 
 | # | Authors, year | Title | Source | Method / data / area | Key finding | Limitation | What we use |
 |---|---|---|---|---|---|---|---|
-| 21 | Apshikur et al., 2023 | The method of multi-criteria analysis for determining the flood-hazardous area and the development of protective structures | International Archives of the Photogrammetry, Remote Sensing and Spatial Information Sciences (ISPRS) | GIS multi-criteria analysis; Ust-Kamenogorsk | MCA identifies flood-hazardous zones of a Kazakh city | Expert weights, one city | Kazakhstan context, factor choice |
-| 22 | Makhmudova et al., 2026 | Modeling flood-prone areas using statistical and GIS approaches: insights from the Yertis River basin, Kazakhstan | Environments (MDPI) | DEM-based statistical / GIS scenarios; Yertis basin | Flood-prone zones of cities along the Yertis | No ML, no explanation per location | Validation context for KZ cities |
+| 21 | Apshikur, Kurmangaliyev, Goltsev, Alimkulov & Kapasov, 2023 | The method of multi-criteria analysis for determining the flood-hazardous area and the development of protective structures | International Archives of the Photogrammetry, Remote Sensing and Spatial Information Sciences, XLVIII-5/W2-2023, 9–17. doi:10.5194/isprs-archives-XLVIII-5-W2-2023-9-2023 | GIS multi-criteria analysis; Ust-Kamenogorsk | MCA identifies flood-hazardous zones of a Kazakh city | Expert weights, one city | Kazakhstan context, factor choice |
+| 22 | Makhmudova, Alimkulov, Mussina, Talipova, Birimbayeva, Baspakova, Abdullayeva, Imamova, Zagidullina, Birimbayev, Ibrayev, Li & Alzhanov, 2026 | Modeling flood-prone areas using statistical and GIS approaches: insights from the Yertis River basin, Kazakhstan | Environments, 13(6), 303. doi:10.3390/environments13060303 | DEM-based statistical / GIS scenarios; Yertis basin | Flood-prone zones of cities along the Yertis | No ML, no explanation per location | Validation context for KZ cities |
 | 23 ★ | Laiskhanov, Sharapkhanova, Myrzakhmetov, Levin, Taukebayev, Nurmagambetuly & Kaster, 2025 | Geo-ecological analysis of the causes and consequences of flooding in the Western Region of Kazakhstan | Urban Science, 9(1), 20. doi:10.3390/urbansci9010020 | Kazhydromet station and gauge data, Copernicus imagery, NDVI / NDWI; Zhem basin incl. **Kulsary** | The 2024 flood was driven by heavy winter precipitation, deep snow cover and rapid spring warming | Descriptive, no susceptibility model | Causes of the 2024 Kulsary flood; snow water equivalent as a factor |
-| 24 ★ | Laiskhanov, Sharapkhanova & Nurmagambetuly, 2025 | Geographical analysis of the flooding situation near Atyrau during the spring flood | Journal of Geography and Environmental Management, 76(1). doi:10.26577/JGEM20257619 | Gauge data, Sentinel-2A mapping in ArcGIS Pro; **Atyrau**, spring 2024 | Maps the spatial extent of the 2024 flood around Atyrau and its climatic, terrain and human drivers | Optical imagery (clouds); no predictive model | Reference flood extent for checking our Atyrau masks |
-| 25 ★ | Rakhymbek, Zhomartkan, Nurekenov & Zhantassova, 2024 | Flood risk mapping in the Irtysh River basin using satellite data | Scientific Journal of Astana IT University, 19. doi:10.37943/19LRYW4856 | Satellite imagery + DEM, water-level scenarios; Ust-Kamenogorsk | Terrain data and high-resolution imagery show flood progression for urban preparedness | Scenario simulation, no ML or explanation | Local (AITU) prior work on DEM-based flood mapping |
-| 26 ★ | Zhomartkan, Pavlenko, Baiburin & Alhuyi-Nazari, 2025 | Modeling and web-based visualization of flood zones: a case study of the Buktyrma River section | Scientific Journal of Astana IT University. doi:10.37943/23KFOU5095 | HEC-RAS hydraulic model, Copernicus DEM, Landsat-7 NDWI check, web-GIS; East Kazakhstan | Open data and software are enough for a usable web map of flood zones | One river reach; hydraulic model needs discharge data | Same open data (Copernicus DEM); confirms value of a web map; hydrodynamic modelling stays out of our scope |
+| 24 ★ | Laiskhanov, Sharapkhanova & Nurmagambetuly, 2025 | Geographical analysis of the flooding situation near Atyrau during the spring flood | Journal of Geography and Environmental Management, 76(1) (in Kazakh, published 25 Mar 2025; pages not listed in Crossref). doi:10.26577/JGEM20257619 | Gauge data, Sentinel-2A mapping in ArcGIS Pro; **Atyrau**, spring 2024 | Maps the spatial extent of the 2024 flood around Atyrau and its climatic, terrain and human drivers | Optical imagery (clouds); no predictive model | Reference flood extent for checking our Atyrau masks |
+| 25 ★ | Rakhymbek, Zhomartkan, Nurekenov & Zhantassova, 2024 | Flood risk mapping in the Irtysh River basin using satellite data | Scientific Journal of Astana IT University, 19, 140–149 (30 Sep 2024). doi:10.37943/19LRYW4856 | Satellite imagery + DEM, water-level scenarios; Ust-Kamenogorsk | Terrain data and high-resolution imagery show flood progression for urban preparedness | Scenario simulation, no ML or explanation | Local (AITU) prior work on DEM-based flood mapping |
+| 26 ★ | Zhomartkan, Pavlenko, Baiburin & Alhuyi-Nazari, 2025 | Modeling and web-based visualization of flood zones: a case study of the Buktyrma River section | Scientific Journal of Astana IT University, 215–230 (30 Sep 2025). doi:10.37943/23KFOU5095 | HEC-RAS hydraulic model, Copernicus DEM, Landsat-7 NDWI check, web-GIS; East Kazakhstan | Open data and software are enough for a usable web map of flood zones | One river reach; hydraulic model needs discharge data | Same open data (Copernicus DEM); confirms value of a web map; hydrodynamic modelling stays out of our scope |
 
 ## 2. Comparison of approaches
 
-| Approach | Examples | Needs flood inventory | Accuracy | Explains a single location | Scales to new cities | Main weakness |
+Numbers below are what each study reports for its own data and its own validation design. They are **not directly comparable**: areas, flood inventories, sample sizes and especially validation schemes differ, and random splits give higher scores than spatial ones [17]. Where a study does not report a metric in a form we could check, the cell says so.
+
+| Approach | Examples | Needs a flood inventory | Reported results (study: model, metric, validation) | Explains a single location | Transfer to new areas tested | Main weakness |
 |---|---|---|---|---|---|---|
-| Expert MCDA (AHP) | [1], [4], [21] | No | Unknown without validation | Partly (weights) | Easy | Subjective weights |
-| Bivariate statistics (FR, WoE) | [2], [3] | Yes | Medium | Per factor class | Easy | Ignores factor interactions |
-| Tree ensembles / boosting | [5], [7], [8], [9] | Yes | High (AUC 0.9+ in the cited studies) | No | Unclear, rarely tested [18] | Black box; overfitting with random splits [17] |
-| ML + XAI (SHAP, ALE) | [11], [12], [13] | Yes | High | **Yes** | Rarely tested | Explanations shown to experts only |
-| Deep learning | [11], [16] | Yes, large | High | Only with XAI | Needs retraining [18] | Data-hungry, hard to explain |
-| Hydraulic / scenario models | [25], [26] | No (needs discharge) | Physically based | Yes (depth, extent) | Expensive per river | Needs hydrological data and calibration |
-| Descriptive event studies | [23], [24] | — | — | — | — | Explain one past event, do not predict |
+| Expert MCDA (AHP) | [1], [4], [21] | No (weights from experts; an inventory is still needed to validate) | [21]: no accuracy metric reported; [4]: hybrid AHP + ML, metrics in the paper not extracted here | Partly (weights) | No | Subjective weights |
+| Bivariate statistics (FR, WoE) | [2], [3] | **Yes**: class frequencies are computed from observed floods | [7]: CART-FR AUC 0.828 (success) / 0.802 (prediction), random 70:30 point split | Per factor class | No | Ignores factor interactions |
+| Tree ensembles / boosting | [5], [7], [8], [9] | Yes | [7]: CART-EBF AUC 0.843 / 0.819, random 70:30; [8]: Cascade Forest AUC > 0.95, accuracy > 95%, kappa > 0.8 on two basins (best of 7 models); [9]: CatBoost AUC 0.972, AP 0.971 | No (only with XAI) | [8] two areas, each modelled separately; none trained on one area and tested on another | Black box; optimistic with random splits [17], [18] |
+| ML + XAI (SHAP, ALE) | [9], [11], [12], [13] | Yes | [11]: CNN AUROC 0.884; [13]: RF / XGBoost accuracy 94 %, AUC 0.98 vs. lower for LR; [12]: boosting models, metrics not extracted here | **Yes** (SHAP / ALE per prediction) | No | Explanations shown to experts as plots |
+| Deep learning | [11], [16] | Yes, large | [11] as above; [16] is a review of deep flood *mapping* (not susceptibility) | Only with XAI | Rarely; [16], [18] | Data-hungry, hard to explain |
+| Hydraulic / scenario models | [25], [26] | No (needs discharge, terrain and roughness) | [26]: water extent checked visually against Landsat-7 NDWI; no skill score reported | Yes (depth, extent) | Expensive per river reach | Needs hydrological data and calibration |
+| Descriptive event studies | [23], [24] | — | Not predictive | — | — | Explain one past event |
+
+Validation designs: [7] uses a random 70:30 split of flood and non-flood points; for [8], [9], [11] and [13] the numbers above are from their own test sets, and none of them tests a model on an area it was not trained on. Because spatial validation can lower such scores a lot [17], the project plans spatial validation (section 4) and will not compare its own numbers directly with these.
 
 ## 3. What is known
 
 - **Factors.** Across studies the strongest factors are terrain (elevation, slope, TWI), distance to rivers and land cover [9], [11], [12]. Soil matters in some areas [11]. In Kazakhstan, snow and rapid spring warming drive the floods [23], a factor that ML studies often omit [18].
 - **Models.** Tree ensembles and boosting give the highest accuracy in most comparisons [7], [8], [9]; AHP and FR remain useful transparent baselines [1], [2], [4].
-- **Inventories.** Sentinel-1 change detection against a dry reference period gives reliable flood extents and is available in Earth Engine [14], [15].
+- **Inventories.** Sentinel-1 change detection against a dry reference period gives reliable flood extents and is available in Earth Engine [14], [15]. Deep-learning flood mapping improves extents but rarely explains its output [16]. All radar methods need images: over northern Kazakhstan Sentinel-1 took almost no images in spring 2024, so inventories for Petropavl and Oral need other sources (see the data catalog).
 - **Explanations.** SHAP is the most common way to open black-box susceptibility models [11], [12]; ALE can complement it [13].
 
 ## 4. Limitations of existing work that the project takes into account
 
-| Limitation | Seen in | How the project handles it |
-|---|---|---|
-| Random train / test splits inflate accuracy | [7], [17] | Spatially blocked validation; reported separately from random split |
-| Models tested on one area only; transfer rarely checked | [8], [9], [12], [18] | Train on one city, test on another (TG-57) |
-| Snowmelt missing from factor sets | [18], [23] | Snow water equivalent from TerraClimate as a factor |
-| Explanations only as expert plots | [11], [12] | SHAP per cell, served through an API and a web map in plain language |
-| Black-box accuracy without a transparent reference | [5], [8] | AHP and FR baselines, plus global flood maps [20] |
-| Kazakh studies are descriptive or scenario-based, without ML or explanations | [21]–[26] | First interpretable ML susceptibility comparison of several Kazakh cities |
+Status as of December 2026: everything in the right-hand column is **planned** and will be reported as a result only after the experiments (TG-20 – TG-23, TG-57).
 
-## 5. How our solution differs
+| Limitation | Seen in | Planned response in the project | Status |
+|---|---|---|---|
+| Random train / test splits inflate accuracy | [7], [17] | Spatially blocked cross-validation inside the training area and a fixed spatial hold-out for the final test (methodology, section 4) | planned |
+| Models tested on one area only; transfer rarely checked | [8], [9], [12], [18] | Train on one city, test on another (TG-57) | planned |
+| Snowmelt missing from factor sets | [18], [23] | Snow water equivalent from TerraClimate (download implemented; use as a factor to be tested by ablation) | data step done, factor not yet tested |
+| Explanations only as expert plots | [11], [12] | SHAP values per cell, served through an API and a web map in plain language | planned |
+| Black-box accuracy without a transparent reference | [5], [8] | AHP and FR baselines, plus global flood hazard maps [20] as external comparison | planned |
+| Kazakh studies are descriptive, MCA- or scenario-based, without ML and per-location explanations | [21]–[26] | ML susceptibility with explanations, several Kazakh cities with one method | planned |
 
-1. **Interpretable and city-level.** Per-location SHAP explanations for Kazakh cities, not only global factor importance.
-2. **Several cities, one method.** Petropavl, Oral, Kulsary and Atyrau, all flooded in 2024, compared on the same grid and factors, with a transfer test between cities.
-3. **Validated on a real event.** The 2024 flood extents from Sentinel-1 are used both for training and for checking the maps.
-4. **For non-experts.** Results are delivered as a web map with address search and plain-language explanations, not as figures in a paper.
-5. **Open and reproducible.** Open data only; the whole pipeline runs from raw data with one command per step.
+## 5. How the planned solution differs
+
+These are the intended contributions, not results yet.
+
+1. **Local explanations.** SHAP explanations for every location of Kazakh cities, in addition to global factor importance.
+2. **Several cities, one method.** Petropavl, Kulsary and Atyrau (MVP) and later Oral, all flooded in 2024, on the same grid and factors, with a transfer test between cities.
+3. **Checked against a real event.** Flood extents of spring 2024 are used for training and for checking the maps where images exist (GFM and Sentinel-1 for Kulsary and Atyrau; other sources still being collected for Petropavl).
+4. **For non-experts.** Results as a web map with address search and plain-language explanations.
+5. **Open and reproducible.** Open data and a scripted pipeline from raw data to factors.
 
 ## 6. Gap
 
-There is no open, interpretable, city-level flood susceptibility model for Kazakhstan that is validated on the 2024 floods, compares several cities with the same method and lets non-experts ask "why is my district at risk".
+Kazakhstan already has flood work: multi-criteria GIS mapping in Ust-Kamenogorsk [21], statistical and GIS modelling of flood-prone areas in the Yertis basin [22], DEM- and satellite-based scenario mapping [25], hydraulic modelling with a web map on the Buktyrma [26], and descriptive studies of the 2024 floods in Kulsary and Atyrau [23], [24]. Among the 26 publications reviewed here, none combines **all** of the following for Kazakh cities: (a) a machine-learning susceptibility model trained on observed 2024 flood extents, (b) spatially independent validation, (c) a test of transfer between cities, (d) explanations for a single location, and (e) an open, reproducible data workflow. The project aims at this combination; whether it is achieved will be shown by the experiments.
 
 ## Other sources (not counted as scientific publications)
 
