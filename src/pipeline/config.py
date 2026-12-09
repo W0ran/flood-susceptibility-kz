@@ -82,27 +82,42 @@ class Settings:
 
 
 def _positive(value, name: str) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ConfigError(f"{name} must be a positive number")
+    if not math.isfinite(value) or value <= 0:
+        raise ConfigError(f"{name} must be a finite positive number")
     return float(value)
+
+
+def _mapping(raw: dict, section: str) -> dict:
+    value = raw[section]
+    if not isinstance(value, dict):
+        raise ConfigError(f"Section {section} must be a mapping")
+    return value
 
 
 def load_settings(path: Path = CONFIG_PATH) -> Settings:
     with open(path, encoding="utf-8") as file:
         raw = yaml.safe_load(file) or {}
 
+    if not isinstance(raw, dict):
+        raise ConfigError("Config must be a mapping")
     for section in ("grid", "aoi", "flood_event", "cities"):
         if section not in raw:
             raise ConfigError(f"Missing section: {section}")
+    grid = _mapping(raw, "grid")
+    aoi = _mapping(raw, "aoi")
+    flood_event = _mapping(raw, "flood_event")
+    raw_cities = _mapping(raw, "cities")
 
-    analysis = _positive(raw["aoi"].get("analysis_buffer_km"), "aoi.analysis_buffer_km")
-    processing = _positive(raw["aoi"].get("processing_buffer_km"), "aoi.processing_buffer_km")
+    analysis = _positive(aoi.get("analysis_buffer_km"), "aoi.analysis_buffer_km")
+    processing = _positive(aoi.get("processing_buffer_km"), "aoi.processing_buffer_km")
     if processing < analysis:
         raise ConfigError("processing_buffer_km must be >= analysis_buffer_km")
 
     cities: dict[str, City] = {}
     names_seen: set[str] = set()
-    for city_id, item in (raw["cities"] or {}).items():
+    for city_id, item in raw_cities.items():
         if not isinstance(item, dict):
             raise ConfigError(f"City {city_id} must be a mapping")
         for key in ("name", "region", "rivers", "urban_bbox", "flood_window"):
@@ -129,10 +144,10 @@ def load_settings(path: Path = CONFIG_PATH) -> Settings:
         raise ConfigError("No cities configured")
 
     return Settings(
-        resolution_m=_positive(raw["grid"].get("resolution_m"), "grid.resolution_m"),
-        nodata=float(raw["grid"].get("nodata", -9999.0)),
+        resolution_m=_positive(grid.get("resolution_m"), "grid.resolution_m"),
+        nodata=float(grid.get("nodata", -9999.0)),
         analysis_buffer_km=analysis,
         processing_buffer_km=processing,
-        reference_window=_check_window(raw["flood_event"].get("reference"), "reference"),
+        reference_window=_check_window(flood_event.get("reference"), "reference"),
         cities=cities,
     )

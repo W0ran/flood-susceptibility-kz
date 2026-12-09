@@ -90,3 +90,33 @@ def test_reversed_flood_window(raw_config, write_config):
     data["cities"]["kulsary"]["flood_window"] = ["2024-05-10", "2024-04-05"]
     with pytest.raises(ConfigError, match="start must be before end"):
         load_settings(write_config(data))
+
+
+NON_FINITE = [float("nan"), float("inf"), float("-inf")]
+
+
+@pytest.mark.parametrize("value", NON_FINITE)
+@pytest.mark.parametrize(
+    ("section", "key"),
+    [
+        ("grid", "resolution_m"),
+        ("aoi", "analysis_buffer_km"),
+        ("aoi", "processing_buffer_km"),
+    ],
+)
+def test_non_finite_numbers_are_rejected(raw_config, write_config, section, key, value):
+    data = copy.deepcopy(raw_config)
+    data[section][key] = value
+    with pytest.raises(ConfigError, match=key):
+        load_settings(write_config(data))
+
+
+@pytest.mark.parametrize(
+    ("section", "value"),
+    [("grid", None), ("aoi", None), ("flood_event", []), ("cities", ["petropavl"])],
+)
+def test_section_must_be_a_mapping(raw_config, write_config, section, value):
+    data = copy.deepcopy(raw_config)
+    data[section] = value
+    with pytest.raises(ConfigError, match=section):
+        load_settings(write_config(data))
