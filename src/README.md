@@ -1,4 +1,4 @@
-# src
+### src
 
 ## `pipeline/` – data pipeline
 
@@ -14,7 +14,7 @@ python -m pipeline <step> --city all
 | `info` | Prints the city, its UTM zone and grid size | — | TG-52 |
 | `aoi` | Builds study areas (analysis and processing extents) | `data/aoi/` | TG-51 |
 | `download` | Downloads open data for the processing extent | `data/raw/<city>/` | TG-18 |
-| `align` | Puts every layer on the common 30 m UTM grid | `data/interim/<city>/` | TG-18 |
+| `align` | Clips every layer to the processing extent and resamples it to the common 30 m UTM grid (the "clip" step of TG-52) | `data/interim/<city>/` | TG-18 |
 | `catalog` | Lists downloaded files with size, CRS and resolution | `docs/data-inventory.md` | TG-53 |
 | `factors` | Factor rasters: terrain, drainage, land use | `data/processed/<city>/` | TG-19 |
 | `inventory` | Flood / non-flood points from Sentinel-1 (2024) | `data/processed/<city>/` | TG-20 |

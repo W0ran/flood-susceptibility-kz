@@ -8,6 +8,8 @@ from pathlib import Path
 import rasterio
 from rasterio.merge import merge
 
+from pipeline.publish import write_raster
+
 
 def mosaic_to_bbox(tiles: list, bbox, out_path: Path, nodata=None) -> Path:
     """Merge tiles (paths or GDAL URLs) and crop them to a WGS 84 bbox.
@@ -34,7 +36,4 @@ def mosaic_to_bbox(tiles: list, bbox, out_path: Path, nodata=None) -> Path:
         blockysize=256,
     )
     profile.pop("photometric", None)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    with rasterio.open(out_path, "w", **profile) as dst:
-        dst.write(data)
-    return out_path
+    return write_raster(out_path, data, profile)

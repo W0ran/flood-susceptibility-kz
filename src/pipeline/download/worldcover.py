@@ -12,6 +12,7 @@ import math
 from pathlib import Path
 
 from pipeline.download.raster import mosaic_to_bbox
+from pipeline.publish import is_valid_raster
 
 BASE_URL = "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map"
 NODATA = 0
@@ -51,7 +52,7 @@ def tile_url(name: str) -> str:
 
 def fetch(bbox, out_dir: Path, tiles_dir: Path, *, force: bool = False, url_for=None) -> Path:
     out = out_dir / "worldcover.tif"
-    if out.exists() and not force:
+    if is_valid_raster(out) and not force:
         return out
     url_for = url_for or (lambda name: "/vsicurl/" + tile_url(name))
     return mosaic_to_bbox([url_for(n) for n in tile_names(bbox)], bbox, out, nodata=NODATA)

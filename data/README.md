@@ -1,4 +1,4 @@
-# data
+### data
 
 Only small files are stored here. Large rasters are created by the pipeline in the folders below, which are ignored by Git.
 
