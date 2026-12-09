@@ -1,8 +1,15 @@
-"""TerraClimate monthly climate, ~4 km (Abatzoglou et al., 2018; public domain, CC0).
+"""TerraClimate v1.1 monthly climate, ~4 km (Abatzoglou et al., 2026; CC BY 4.0).
 
 CHIRPS cannot be used: it covers only 50 S - 50 N, and Petropavl (54.9 N) and
 Oral (51.2 N) lie north of it. TerraClimate is global and also has snow water
 equivalent (SWE), which matters for snowmelt floods.
+
+Source: the official 1950-present aggregation on the University of Idaho THREDDS
+server (TerraClimate v1.1, DOI 10.5281/zenodo.23961197, released 2026-11-14,
+monthly, 1/30 degree, WGS 84). The older 1958-CurrentYear aggregation is no longer
+served (empty DDS) and the reacchpna.org mirror fails TLS hostname checks, so both
+were dropped. Values are stored as int32 with scale_factor 0.1; xarray decodes
+them to mm. Checked 9.12.2026 for ppt and swe: units "mm", coverage to 2024-12.
 
 Read over OPeNDAP, only the bbox is transferred. Layers written (mm):
   climate_ppt_annual   – mean annual precipitation, 1991-2020
@@ -15,15 +22,17 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
-import rasterio
 from rasterio.transform import from_origin
 
+from pipeline.publish import is_valid_raster, write_raster
+
+VERSION = "TerraClimate v1.1 (1950-present), doi:10.5281/zenodo.23961197"
 OPENDAP_URLS = (
     "http://thredds.northwestknowledge.net:8080/thredds/dodsC/"
-    "agg_terraclimate_{var}_1958_CurrentYear_GLOBE.nc",
-    "https://www.reacchpna.org/thredds/dodsC/agg_terraclimate_{var}_1958_CurrentYear_GLOBE.nc",
+    "agg_terraclimate_{var}_1950_CurrentYear_GLOBE.nc",
 )
 NORMAL = ("1991-01-01", "2020-12-31")
+NORMAL_MONTHS = 30 * 12
 NODATA = -9999.0
 
 
@@ -52,6 +61,14 @@ def summarise(ppt, swe) -> dict[str, np.ndarray]:
     """Compute the layers from monthly DataArrays (dims: time, lat, lon)."""
     ppt_n = ppt.sel(time=slice(*NORMAL))
     swe_n = swe.sel(time=slice(*NORMAL))
+    for name, da in (("ppt", ppt_n), ("swe", swe_n)):
+        if da.sizes["time"] != NORMAL_MONTHS:
+            raise RuntimeError(
+                f"TerraClimate {name}: {da.sizes['time']} months in {NORMAL[0]}..{NORMAL[1]}, "
+                f"expected {NORMAL_MONTHS}"
+            )
+    if swe.sel(time=slice("2024-03-01", "2024-03-31")).sizes["time"] != 1:
+        raise RuntimeError("TerraClimate swe: March 2024 is missing")
     years = len(np.unique(ppt_n["time"].dt.year))
     return {
         "climate_ppt_annual": (ppt_n.sum("time", skipna=False) / years),
@@ -69,22 +86,18 @@ def write_layer(da, out_path: Path) -> Path:
     transform = from_origin(lons[0] - res_x / 2, lats[0] + res_y / 2, res_x, res_y)
     data = np.asarray(da.values, dtype="float32")
     data = np.where(np.isfinite(data), data, NODATA).astype("float32")
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    with rasterio.open(
-        out_path,
-        "w",
-        driver="GTiff",
-        crs="EPSG:4326",
-        transform=transform,
-        width=data.shape[1],
-        height=data.shape[0],
-        count=1,
-        dtype="float32",
-        nodata=NODATA,
-        compress="deflate",
-    ) as dst:
-        dst.write(data, 1)
-    return out_path
+    profile = {
+        "driver": "GTiff",
+        "crs": "EPSG:4326",
+        "transform": transform,
+        "width": data.shape[1],
+        "height": data.shape[0],
+        "count": 1,
+        "dtype": "float32",
+        "nodata": NODATA,
+        "compress": "deflate",
+    }
+    return write_raster(out_path, data, profile)
 
 
 def fetch(
@@ -92,7 +105,7 @@ def fetch(
 ) -> list[Path]:
     names = ("climate_ppt_annual", "climate_swe_march", "climate_swe_march_2024")
     paths = [out_dir / f"{n}.tif" for n in names]
-    if all(p.exists() for p in paths) and not force:
+    if all(is_valid_raster(p) for p in paths) and not force:
         return paths
     layers = summarise(opener("ppt", bbox), opener("swe", bbox))
     return [write_layer(layers[n].load(), out_dir / f"{n}.tif") for n in names]

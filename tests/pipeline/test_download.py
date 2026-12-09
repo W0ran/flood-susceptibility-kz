@@ -242,6 +242,130 @@ def test_osm_fetch_uses_cache(tmp_path):
     assert len(gpd.read_file(out, layer="buildings")) == 1
 
 
+@pytest.mark.parametrize(
+    "answer",
+    [
+        {"elements": [], "remark": 'runtime error: Query timed out in "query" at line 3'},
+        {"elements": [], "remark": "runtime error: Query run out of memory using about 2048 MB"},
+        {"remark": "no elements key"},
+        ["not", "a", "mapping"],
+    ],
+)
+def test_overpass_incomplete_answer_is_rejected(answer):
+    # review of PR #17, F4
+    with pytest.raises(osm.OverpassError):
+        osm.check_answer(answer)
+
+
+def test_overpass_empty_answer_is_accepted():
+    assert osm.check_answer({"elements": []}) == {"elements": []}
+
+
+class _FakeOverpass:
+    def __init__(self, answers):
+        self.answers = list(answers)
+        self.calls = 0
+
+    def post(self, url, data, timeout):
+        self.calls += 1
+        answer = self.answers.pop(0)
+
+        class R:
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return answer
+
+        return R()
+
+
+def test_overpass_error_on_first_mirror_tries_the_next(tmp_path):
+    http = _FakeOverpass([{"elements": [], "remark": "runtime error: timeout"}, OVERPASS])
+    out = osm.fetch((69.0, 54.0, 69.2, 55.0), tmp_path / "city", tmp_path / "tiles", http=http)
+    import geopandas as gpd
+
+    assert http.calls == 2
+    assert len(gpd.read_file(out, layer="rivers")) == 1
+
+
+def test_overpass_error_everywhere_writes_nothing(tmp_path):
+    bad = {"elements": [], "remark": "runtime error: timeout"}
+    http = _FakeOverpass([bad, bad])
+    with pytest.raises(RuntimeError, match="Overpass"):
+        osm.fetch((69.0, 54.0, 69.2, 55.0), tmp_path / "city", tmp_path / "tiles", http=http)
+    assert not (tmp_path / "city" / "osm.gpkg").exists()
+    assert not list((tmp_path / "tiles").glob("*.json")) if (tmp_path / "tiles").exists() else True
+
+
+def test_incomplete_cache_is_queried_again(tmp_path):
+    bbox = (69.0, 54.0, 69.2, 55.0)
+    cache = tmp_path / "tiles" / "osm_{:.3f}_{:.3f}_{:.3f}_{:.3f}.json".format(*bbox)
+    cache.parent.mkdir()
+    cache.write_text(json.dumps({"elements": [], "remark": "runtime error: timeout"}))
+    http = _FakeOverpass([OVERPASS])
+    osm.fetch(bbox, tmp_path / "city", tmp_path / "tiles", http=http)
+    assert http.calls == 1
+
+
+def _ring(x0, y0, x1, y1):
+    return [
+        {"lat": y0, "lon": x0},
+        {"lat": y0, "lon": x1},
+        {"lat": y1, "lon": x1},
+        {"lat": y1, "lon": x0},
+        {"lat": y0, "lon": x0},
+    ]
+
+
+def test_building_multipolygon_relation_with_hole():
+    # review of PR #17, F5: a courtyard building mapped as a relation
+    data = {
+        "elements": [
+            {
+                "type": "relation",
+                "id": 70,
+                "tags": {"type": "multipolygon", "building": "apartments"},
+                "members": [
+                    {
+                        "type": "way",
+                        "ref": 71,
+                        "role": "outer",
+                        "geometry": _ring(69.0, 54.0, 69.1, 54.1),
+                    },
+                    {
+                        "type": "way",
+                        "ref": 72,
+                        "role": "inner",
+                        "geometry": _ring(69.04, 54.04, 69.06, 54.06),
+                    },
+                ],
+            },
+            # the outer way is also tagged building: it must not be counted twice
+            {
+                "type": "way",
+                "id": 71,
+                "tags": {"building": "yes"},
+                "geometry": _ring(69.0, 54.0, 69.1, 54.1),
+            },
+            {
+                "type": "way",
+                "id": 80,
+                "tags": {"building": "house"},
+                "geometry": _ring(69.2, 54.2, 69.21, 54.21),
+            },
+        ]
+    }
+    buildings = osm.to_layers(data)["buildings"].set_index("osm_id")
+    assert sorted(buildings.index) == [70, 80]
+    assert buildings.geometry[70].area == pytest.approx(0.01 - 0.0004, rel=1e-6)
+    assert buildings.building[70] == "apartments"
+
+
+def test_query_asks_for_building_relations():
+    assert 'relation["building"]["type"="multipolygon"]' in osm.build_query((69, 54, 70, 55))
+
+
 # ---------- soilgrids ----------
 def test_soil_layer_names():
     assert soilgrids.layer_name("clay", "0-5cm") == "soil_clay_0_5cm"
@@ -314,6 +438,20 @@ def test_climate_summary_and_files(tmp_path):
     assert np.allclose(values["climate_swe_march_2024"], 80)
 
 
+def test_climate_incomplete_normal_is_rejected():
+    ppt = _monthly("ppt", lambda t: 25.0)
+    swe = _monthly("swe", lambda t: 0.0)
+    gap = ppt.where(ppt["time"].dt.year != 2005, drop=True)  # a missing year
+    with pytest.raises(RuntimeError, match="expected 360"):
+        climate.summarise(gap, swe)
+
+
+def test_climate_uses_the_official_1950_aggregation():
+    assert len(climate.OPENDAP_URLS) == 1
+    assert "1950_CurrentYear" in climate.OPENDAP_URLS[0]
+    assert climate.OPENDAP_URLS[0].startswith("http://thredds.northwestknowledge.net")
+
+
 # ---------- registry and dem ----------
 def test_sources():
     assert set(SOURCES) == {"dem", "worldcover", "osm", "soilgrids", "climate"}
@@ -327,9 +465,7 @@ def test_unknown_source():
 def test_dem_adapter_uses_tg18_downloader(tmp_path, monkeypatch):
     def fake_download_dem(city, bbox, output_dir):
         output_dir.mkdir(parents=True, exist_ok=True)
-        path = output_dir / f"{city}_dem.tif"
-        path.write_bytes(b"tif")
-        return path
+        return _tile(output_dir / f"{city}_dem.tif", 69, 55, 120, size=10, dtype="int16")
 
     module = types.ModuleType("pipeline.download_dem")
     module.download_dem = fake_download_dem
@@ -337,7 +473,8 @@ def test_dem_adapter_uses_tg18_downloader(tmp_path, monkeypatch):
     from pipeline.download import dem
 
     out = dem.fetch((69, 54, 70, 55), tmp_path / "city", tmp_path / "tiles")
-    assert out.name == "dem.tif" and out.read_bytes() == b"tif"
+    with rasterio.open(out) as src:
+        assert out.name == "dem.tif" and src.read(1)[0, 0] == 120
 
 
 def test_run_reports_failures_and_continues(settings, tmp_path, monkeypatch, capsys):
