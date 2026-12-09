@@ -91,6 +91,24 @@ def test_committed_geojson_is_up_to_date(settings, tmp_path):
         assert shape(old["geometry"]).equals_exact(shape(new["geometry"]), 1e-4), hint
 
 
+def test_committed_geopackage_is_up_to_date(settings, tmp_path):
+    # same check as for the GeoJSON, by content rather than checksum (review of PR #16)
+    import geopandas as gpd
+
+    from pipeline.paths import AOI_DIR
+
+    hint = "data/aoi/aoi.gpkg is outdated, run: python -m pipeline aoi --city all"
+    fresh_path, _ = write_aoi(settings, tmp_path)
+    committed = gpd.read_file(AOI_DIR / "aoi.gpkg").set_index(["city", "kind"]).sort_index()
+    fresh = gpd.read_file(fresh_path).set_index(["city", "kind"]).sort_index()
+    assert committed.crs == fresh.crs, hint
+    assert list(committed.index) == list(fresh.index), hint
+    columns = [c for c in fresh.columns if c != "geometry"]
+    assert committed[columns].equals(fresh[columns]), hint
+    for key in fresh.index:
+        assert committed.geometry[key].equals_exact(fresh.geometry[key], 1e-4), hint
+
+
 def test_kulsary_reaches_the_river(settings):
     # the Zhem (Emba) is ~11 km from Kulsary, so its analysis area is wider
     frame = city_aoi(settings, "kulsary")

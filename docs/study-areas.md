@@ -55,5 +55,6 @@ A test (`tests/pipeline/test_aoi.py`) fails if the committed files do not match 
 
 ## Open points
 
-- The Kulsary urban bbox was set from the town's coordinates (46.95° N, 54.02° E) and must be checked on a satellite basemap in QGIS.
+- **Kulsary check (review of PR #16).** The urban bbox `[53.95, 46.92, 54.09, 46.99]` is an approximate starting extent around the town centre (46.95° N, 54.02° E), not a town boundary. In the review of PR #16 it was compared with the OpenStreetMap town outline (`place=town`, Kulsary) by an overlay in GeoPandas and on a satellite basemap in the browser: about 8.5 km² of the OSM outline lies outside the bbox, but the whole outline is inside the 12 km analysis area. A manual inspection in QGIS has not been done yet.
+- TG-51 asked for four polygons; there are eight (an analysis and a processing area per city), see "Two areas per city" above.
 - The 2024 flood extents (TG-20) may show water outside an analysis area. If so, the buffer for that city is widened in the config and the files are rebuilt.
