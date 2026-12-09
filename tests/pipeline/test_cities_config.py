@@ -12,8 +12,9 @@ def test_study_cities(settings):
     assert "astana" not in settings.cities
 
 
-def test_exactly_one_mvp_city(settings):
-    assert [c.id for c in settings.cities.values() if c.mvp] == ["petropavl"]
+def test_mvp_cities(settings):
+    # MVP on three cities; Oral follows in January (no Sentinel-1 images in spring 2024).
+    assert [c.id for c in settings.cities.values() if c.mvp] == ["petropavl", "kulsary", "atyrau"]
 
 
 @pytest.mark.parametrize("city", sorted(EXPECTED))
