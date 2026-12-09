@@ -12,8 +12,9 @@ venv/
 node_modules/
 dist/
 
-# Data 
+# Data
 data/raw/
+data/interim/
 data/processed/
 *.tif
 *.tiff
