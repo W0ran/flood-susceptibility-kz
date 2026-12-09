@@ -449,7 +449,7 @@ def test_climate_incomplete_normal_is_rejected():
 def test_climate_uses_the_official_1950_aggregation():
     assert len(climate.OPENDAP_URLS) == 1
     assert "1950_CurrentYear" in climate.OPENDAP_URLS[0]
-    assert climate.OPENDAP_URLS[0].startswith("http://thredds.northwestknowledge.net")
+    assert climate.OPENDAP_URLS[0].startswith("https://thredds.northwestknowledge.net/")
 
 
 # ---------- registry and dem ----------

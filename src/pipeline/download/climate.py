@@ -28,7 +28,7 @@ from pipeline.publish import is_valid_raster, write_raster
 
 VERSION = "TerraClimate v1.1 (1950-present), doi:10.5281/zenodo.23961197"
 OPENDAP_URLS = (
-    "http://thredds.northwestknowledge.net:8080/thredds/dodsC/"
+    "https://thredds.northwestknowledge.net/thredds/dodsC/"
     "agg_terraclimate_{var}_1950_CurrentYear_GLOBE.nc",
 )
 NORMAL = ("1991-01-01", "2020-12-31")
