@@ -55,7 +55,7 @@ The project builds a software artefact (a GIS model with a web map) **and** answ
 | Sentinel-1 SAR change detection | Map where water was in spring 2024 | Backscatter of the flood window (April–May 2024) compared with a dry reference (Aug–Oct 2023) in Google Earth Engine (DeVries et al., 2020) | O4 |
 | Copernicus GFM | Reference and fallback | Observed flood extent per Sentinel-1 scene (20 m). GFM is derived from the same Sentinel-1 images, so it is a **reference product, not independent ground truth** | O4 |
 | Permanent water masking | Keep only flood water | JRC Global Surface Water (and the GFM reference water layer) removes rivers and lakes that are always wet | O4 |
-| Independent cross-check | Trust the labels | Optical images (Sentinel-2, Landsat) on clear days; for Kulsary and the lower Zhem the Sentinel-2 based analysis of Laiskhanov et al. (2025, *Urban Science*); for Atyrau city an independent source is **still to be found** (the Urban Science paper covers the Zhem basin, not Atyrau city) | O4 |
+| Independent cross-check | Trust the labels | Optical images (Sentinel-2, Landsat) on clear days; for Kulsary and the lower Zhem the Sentinel-2 based analysis of Laiskhanov et al. (2025, *Urban Science*); for Atyrau city the separate Sentinel-2 mapping of the flood near Atyrau by Laiskhanov, Sharapkhanova & Nurmagambetuly (2025, *Journal of Geography and Environmental Management*); each source is used only for the area and dates it covers | O4 |
 | Sampling | Create the training set | Balanced flood / non-flood points from **eligible** cells only (see below), minimum distance between points | O4 |
 
 **Label eligibility.** A cell is used only if its state in spring 2024 is known:
@@ -167,6 +167,7 @@ flowchart LR
 - DeVries, B., et al. (2020). Rapid and robust monitoring of flood events using Sentinel-1 and Landsat data on the Google Earth Engine. *Remote Sensing of Environment*, 240, 111664.
 - Hevner, A. R., March, S. T., Park, J., & Ram, S. (2004). Design science in information systems research. *MIS Quarterly*, 28(1), 75–105.
 - Laiskhanov, S., et al. (2025). Geo-ecological analysis of the causes and consequences of flooding in the Western Region of Kazakhstan. *Urban Science*, 9(1), 20. (Zhem basin and Kulsary.)
+- Laiskhanov, S., Sharapkhanova, Zh., & Nurmagambetuly, Zh. (2025). Geographical analysis of the flooding situation near Atyrau during the spring flood. *Journal of Geography and Environmental Management*, 76(1). doi:10.26577/JGEM20257619
 - Lundberg, S. M., & Lee, S.-I. (2017). A unified approach to interpreting model predictions. *Advances in Neural Information Processing Systems 30*.
 - Nobre, A. D., et al. (2011). Height Above the Nearest Drainage – a hydrologically relevant new terrain model. *Journal of Hydrology*, 404(1–2), 13–29.
 - Peffers, K., Tuunanen, T., Rothenberger, M. A., & Chatterjee, S. (2007). A design science research methodology for information systems research. *Journal of Management Information Systems*, 24(3), 45–77.
