@@ -282,7 +282,7 @@ class _FakeOverpass:
 
 def test_overpass_error_on_first_mirror_tries_the_next(tmp_path):
     http = _FakeOverpass([{"elements": [], "remark": "runtime error: timeout"}, OVERPASS])
-    out = osm.fetch((69.0, 54.0, 69.2, 55.0), tmp_path / "city", tmp_path / "tiles", http=http)
+    out = osm.fetch((69.0, 54.0, 69.2, 54.2), tmp_path / "city", tmp_path / "tiles", http=http)
     import geopandas as gpd
 
     assert http.calls == 2
@@ -293,13 +293,13 @@ def test_overpass_error_everywhere_writes_nothing(tmp_path):
     bad = {"elements": [], "remark": "runtime error: timeout"}
     http = _FakeOverpass([bad, bad])
     with pytest.raises(RuntimeError, match="Overpass"):
-        osm.fetch((69.0, 54.0, 69.2, 55.0), tmp_path / "city", tmp_path / "tiles", http=http)
+        osm.fetch((69.0, 54.0, 69.2, 54.2), tmp_path / "city", tmp_path / "tiles", http=http)
     assert not (tmp_path / "city" / "osm.gpkg").exists()
     assert not list((tmp_path / "tiles").glob("*.json")) if (tmp_path / "tiles").exists() else True
 
 
 def test_incomplete_cache_is_queried_again(tmp_path):
-    bbox = (69.0, 54.0, 69.2, 55.0)
+    bbox = (69.0, 54.0, 69.2, 54.2)
     cache = tmp_path / "tiles" / "osm_{:.3f}_{:.3f}_{:.3f}_{:.3f}.json".format(*bbox)
     cache.parent.mkdir()
     cache.write_text(json.dumps({"elements": [], "remark": "runtime error: timeout"}))
@@ -364,6 +364,48 @@ def test_building_multipolygon_relation_with_hole():
 
 def test_query_asks_for_building_relations():
     assert 'relation["building"]["type"="multipolygon"]' in osm.build_query((69, 54, 70, 55))
+
+
+@pytest.fixture(autouse=True)
+def _no_overpass_pause(monkeypatch):
+    monkeypatch.setattr(osm, "PAUSE_S", 0)
+
+
+def test_overpass_html_error_page_is_rejected(tmp_path):
+    class Html:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            raise ValueError("Expecting value")
+
+    class Http:
+        calls = 0
+
+        def post(self, url, data, timeout):
+            Http.calls += 1
+            return Html()
+
+    with pytest.raises(RuntimeError, match="not JSON"):
+        osm.query_overpass("q", http=Http(), rounds=2)
+    assert Http.calls == 2 * len(osm.OVERPASS_URLS)
+
+
+def test_bbox_is_split_into_tiles():
+    tiles = osm.split_bbox((68.7, 54.57, 69.65, 55.17), max_deg=0.25)
+    assert len(tiles) == 4 * 3
+    assert tiles[0][:2] == (68.7, 54.57) and tiles[-1][2:] == pytest.approx((69.65, 55.17))
+
+
+def test_tile_answers_are_merged_without_duplicates():
+    a = {"elements": [{"type": "way", "id": 1}, {"type": "way", "id": 2}]}
+    b = {"elements": [{"type": "way", "id": 2}, {"type": "relation", "id": 2}]}
+    merged = osm.merge_answers([a, b])
+    assert [(e["type"], e["id"]) for e in merged["elements"]] == [
+        ("way", 1),
+        ("way", 2),
+        ("relation", 2),
+    ]
 
 
 # ---------- soilgrids ----------

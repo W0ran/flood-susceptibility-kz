@@ -14,6 +14,8 @@ returns an `elements` list with no remark and is still accepted.
 from __future__ import annotations
 
 import json
+import math
+import time
 from pathlib import Path
 
 import geopandas as gpd
@@ -30,6 +32,8 @@ OVERPASS_URLS = (
 WATERWAYS = ("river", "stream", "canal", "drain", "ditch")
 LAYERS = ("rivers", "water", "buildings")
 VERSION = "OpenStreetMap via Overpass API (snapshot at download time)"
+TILE_DEG = 0.25  # Overpass query tile size
+PAUSE_S = 30.0  # pause before the next round of mirrors, times the round number
 
 
 def build_query(bbox, timeout_s: int = 300) -> str:
@@ -168,17 +172,56 @@ def to_layers(data: dict) -> dict[str, gpd.GeoDataFrame]:
     return layers
 
 
-def query_overpass(query: str, http=None) -> dict:
+def query_overpass(query: str, http=None, rounds: int = 3, pause_s: float | None = None) -> dict:
+    """Ask each mirror in turn; repeat the round with a growing pause if all fail.
+
+    An answer that is not JSON (an HTML error page) or carries a runtime-error
+    remark counts as a failure, so nothing incomplete is returned.
+    """
     http = http or session()
+    pause_s = PAUSE_S if pause_s is None else pause_s
     last_error = None
-    for url in OVERPASS_URLS:
-        try:
-            response = http.post(url, data={"data": query}, timeout=TIMEOUT)
-            response.raise_for_status()
-            return check_answer(response.json())
-        except Exception as exc:  # try the next mirror
-            last_error = exc
+    for attempt in range(rounds):
+        for url in OVERPASS_URLS:
+            try:
+                response = http.post(url, data={"data": query}, timeout=TIMEOUT)
+                response.raise_for_status()
+                try:
+                    data = response.json()
+                except ValueError as exc:
+                    raise OverpassError(f"{url}: answer is not JSON") from exc
+                return check_answer(data)
+            except Exception as exc:  # try the next mirror
+                last_error = exc
+        if attempt + 1 < rounds:
+            time.sleep(pause_s * (attempt + 1))
     raise RuntimeError(f"All Overpass mirrors failed: {last_error}")
+
+
+def split_bbox(bbox, max_deg: float = TILE_DEG) -> list[tuple[float, float, float, float]]:
+    """Cut a bbox into tiles of at most max_deg x max_deg degrees."""
+    west, south, east, north = bbox
+    nx = max(1, math.ceil((east - west) / max_deg))
+    ny = max(1, math.ceil((north - south) / max_deg))
+    dx, dy = (east - west) / nx, (north - south) / ny
+    return [
+        (west + i * dx, south + j * dy, west + (i + 1) * dx, south + (j + 1) * dy)
+        for j in range(ny)
+        for i in range(nx)
+    ]
+
+
+def merge_answers(answers: list[dict]) -> dict:
+    """Join tile answers; an object that crosses tiles is kept once."""
+    seen: set[tuple[str, int]] = set()
+    elements = []
+    for answer in answers:
+        for el in answer["elements"]:
+            key = (el["type"], el["id"])
+            if key not in seen:
+                seen.add(key)
+                elements.append(el)
+    return {"elements": elements}
 
 
 def _has_layers(path: Path) -> bool:
@@ -209,7 +252,10 @@ def fetch(bbox, out_dir: Path, tiles_dir: Path, *, force: bool = False, http=Non
         except (ValueError, OverpassError):
             data = None  # broken or incomplete cache: ask Overpass again
     if data is None:
-        data = query_overpass(build_query(bbox), http=http)
+        # a whole processing area (about 1 x 0.6 degrees) is too heavy for public
+        # Overpass servers, so it is asked tile by tile and merged
+        answers = [query_overpass(build_query(tile), http=http) for tile in split_bbox(bbox)]
+        data = merge_answers(answers)
         with publishing(cache) as tmp:
             tmp.write_text(json.dumps(data), encoding="utf-8")
     return write_layers(to_layers(data), out)
