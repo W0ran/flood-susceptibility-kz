@@ -12,8 +12,9 @@ def test_study_cities(settings):
     assert "astana" not in settings.cities
 
 
-def test_exactly_one_mvp_city(settings):
-    assert [c.id for c in settings.cities.values() if c.mvp] == ["petropavl"]
+def test_mvp_cities(settings):
+    # MVP on three cities; Oral follows in January (no Sentinel-1 images in spring 2024).
+    assert [c.id for c in settings.cities.values() if c.mvp] == ["petropavl", "kulsary", "atyrau"]
 
 
 @pytest.mark.parametrize("city", sorted(EXPECTED))
@@ -96,4 +97,34 @@ def test_city_buffer_cannot_exceed_processing(raw_config, write_config):
     data = copy.deepcopy(raw_config)
     data["cities"]["oral"]["analysis_buffer_km"] = 50
     with pytest.raises(ConfigError, match="oral"):
+        load_settings(write_config(data))
+
+
+NON_FINITE = [float("nan"), float("inf"), float("-inf")]
+
+
+@pytest.mark.parametrize("value", NON_FINITE)
+@pytest.mark.parametrize(
+    ("section", "key"),
+    [
+        ("grid", "resolution_m"),
+        ("aoi", "analysis_buffer_km"),
+        ("aoi", "processing_buffer_km"),
+    ],
+)
+def test_non_finite_numbers_are_rejected(raw_config, write_config, section, key, value):
+    data = copy.deepcopy(raw_config)
+    data[section][key] = value
+    with pytest.raises(ConfigError, match=key):
+        load_settings(write_config(data))
+
+
+@pytest.mark.parametrize(
+    ("section", "value"),
+    [("grid", None), ("aoi", None), ("flood_event", []), ("cities", ["petropavl"])],
+)
+def test_section_must_be_a_mapping(raw_config, write_config, section, value):
+    data = copy.deepcopy(raw_config)
+    data[section] = value
+    with pytest.raises(ConfigError, match=section):
         load_settings(write_config(data))
