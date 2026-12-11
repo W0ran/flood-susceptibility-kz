@@ -1,0 +1,45 @@
+# SYNTHETIC TEST SETTINGS ONLY. No approved scientific factor list or block size.
+experiment:
+  data_kind: synthetic_test
+  scope: synthetic_single_grid
+context:
+  city_id: synthetic_city
+  run_id: synthetic-rf-training
+  grid_id: synthetic-grid
+features:
+  - name: synthetic_numeric
+    unit: test_unit
+    path: synthetic_numeric.tif
+  - name: synthetic_category
+    unit: category
+    categories: [1, 2, 3]
+    path: synthetic_category.tif
+inventory:
+  points: synthetic_points.csv
+  crs: EPSG:32642
+  excluded_labels: ['unknown', '255', '-9999', '']
+  columns:
+    id: sample_id
+    x: x
+    y: y
+    label: label
+    # To use approved, supplied groups, add group: block_id and remove blocks.
+blocks:
+  block_size_m: 300
+  origin: [400000, 5700000]
+  namespace: synthetic_grid
+training:
+  seed: 17
+  test_fraction: 0.3
+  max_split_states: 100000
+  min_separation_m: 0 # Disabled for this synthetic example; needs scientific choice.
+  cv_splits: 3
+  missing: impute
+  scoring: roc_auc
+  param_grid:
+    n_estimators: [50, 100]
+    max_depth: [null, 5]
+    min_samples_leaf: [1, 2]
+# For subsequent models/runs, reference the frozen cohort split:
+# shared_split: synthetic_rf_output/split.csv
+output_directory: synthetic_rf_output
