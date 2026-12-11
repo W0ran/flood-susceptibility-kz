@@ -13,3 +13,6 @@
 | `project-management.md` | Roles, milestones, dependencies, risks | TG-17 |
 | `supervisor-feedback.md` | Supervisor comments and decisions | TG-15 |
 | `presentations/` | Pre-defense presentations (PDF) | TG-15 |
+| `study-areas.md` | Cities and study areas (AOI): why two areas, sizes, files | TG-51 |
+| `data-catalog.md` | Datasets: sources, licences, use, size, collection process, quality, ethics | TG-53 |
+| `data-inventory.md` | Generated list of downloaded files (size, CRS, resolution, value ranges) | TG-53 |
