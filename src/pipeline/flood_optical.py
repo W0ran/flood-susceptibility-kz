@@ -1,4 +1,3 @@
-
 import argparse
 import json
 
@@ -6,9 +5,8 @@ import ee
 import numpy as np
 import rasterio
 
-from src.pipeline.download_dem import get_city_bbox
-from src.pipeline.flood_inventory import (
-    CITIES,
+from .download_dem import get_city_bbox
+from .flood_inventory import (
     NODATA,
     POINTS_PER_CLASS,
     PROJECT_ROOT,
@@ -18,9 +16,7 @@ from src.pipeline.flood_inventory import (
     get_crs,
 )
 
-OUTPUT_DIR = (
-    PROJECT_ROOT / "data" / "processed" / "flood_inventory_optical"
-)
+OUTPUT_DIR = PROJECT_ROOT / "data" / "processed" / "flood_inventory_optical"
 
 MNDWI_THRESHOLD = 0.15
 NDVI_THRESHOLD = 0.25
@@ -47,38 +43,22 @@ def classify_image(image):
     mndwi = image.normalizedDifference(["B3", "B11"])
     ndvi = image.normalizedDifference(["B8", "B4"])
 
-    water = (
-        mndwi.gte(MNDWI_THRESHOLD)
-        .And(ndvi.lte(NDVI_THRESHOLD))
-        .rename("water")
-    )
+    water = mndwi.gte(MNDWI_THRESHOLD).And(ndvi.lte(NDVI_THRESHOLD)).rename("water")
 
-    dry = (
-        mndwi.lte(0)
-        .And(scl.eq(4).Or(scl.eq(5)))
-        .rename("dry")
-    )
+    dry = mndwi.lte(0).And(scl.eq(4).Or(scl.eq(5))).rename("dry")
 
     return (
-        water.addBands(dry)
-        .updateMask(valid)
-        .toByte()
-        .copyProperties(image, ["system:time_start"])
+        water.addBands(dry).updateMask(valid).toByte().copyProperties(image, ["system:time_start"])
     )
 
 
 def get_collection(region, periods):
-    source = (
-        ee.ImageCollection("COPERNICUS/S2_SR_HARMONIZED")
-        .filterBounds(region)
-    )
+    source = ee.ImageCollection("COPERNICUS/S2_SR_HARMONIZED").filterBounds(region)
 
     collection = ee.ImageCollection([])
 
     for start, end in periods:
-        collection = collection.merge(
-            source.filterDate(start, end)
-        )
+        collection = collection.merge(source.filterDate(start, end))
 
     return collection
 
@@ -92,27 +72,19 @@ def daily_collection(collection, crs):
 
     classified = collection.map(classify_image).map(add_date)
 
-    dates = (
-        classified.aggregate_array("observation_date")
-        .distinct()
-        .sort()
-    )
+    dates = classified.aggregate_array("observation_date").distinct().sort()
 
     def mosaic_day(date):
         date = ee.String(date)
 
         return (
-            classified.filter(
-                ee.Filter.eq("observation_date", date)
-            )
+            classified.filter(ee.Filter.eq("observation_date", date))
             .mosaic()
             .reproject(crs=crs, scale=SCALE)
             .set("observation_date", date)
         )
 
-    return ee.ImageCollection.fromImages(
-        dates.map(mosaic_day)
-    )
+    return ee.ImageCollection.fromImages(dates.map(mosaic_day))
 
 
 def observation_stats(region, periods, crs):
@@ -141,55 +113,44 @@ def observation_stats(region, periods, crs):
 
 
 def reference_dry(region, periods, crs):
-    valid, water, dry, metadata = observation_stats(
-        region, periods, crs
-    )
+    valid, water, dry, metadata = observation_stats(region, periods, crs)
 
-    dry_reference = (
-        valid.gte(2)
-        .And(water.eq(0))
-        .And(dry.divide(valid.max(1)).gte(0.8))
-    )
+    dry_reference = valid.gte(2).And(water.eq(0)).And(dry.divide(valid.max(1)).gte(0.8))
 
     return dry_reference, metadata
 
 
-def build_optical_mask(city, region, crs):
-    valid, water, dry, during_meta = observation_stats(
-        region, (FLOOD_PERIOD,), crs
-    )
+def build_optical_mask(city, region, crs, *, event_window=FLOOD_PERIOD, reference_groups=None):
+    valid, water, dry, during_meta = observation_stats(region, (event_window,), crs)
 
-    if city == "atyrau":
-        baseline, before_meta = reference_dry(
-            region, (MARCH_PERIOD,), crs
-        )
+    if reference_groups is not None:
+        if not reference_groups:
+            raise ValueError("An explicit optical reference policy is required")
+        references = []
+        baseline = ee.Image.constant(1)
+        for periods in reference_groups:
+            group_baseline, group_meta = reference_dry(region, periods, crs)
+            baseline = baseline.And(group_baseline)
+            references.append(group_meta)
+    elif city == "atyrau":
+        baseline, before_meta = reference_dry(region, (MARCH_PERIOD,), crs)
 
         references = [before_meta]
     else:
-        spring, spring_meta = reference_dry(
-            region, HISTORICAL_PERIODS, crs
-        )
+        spring, spring_meta = reference_dry(region, HISTORICAL_PERIODS, crs)
 
-        summer, summer_meta = reference_dry(
-            region, (SUMMER_PERIOD,), crs
-        )
+        summer, summer_meta = reference_dry(region, (SUMMER_PERIOD,), crs)
 
         baseline = spring.And(summer)
         references = [spring_meta, summer_meta]
 
-    surface_water = ee.Image(
-        "JRC/GSW1_4/GlobalSurfaceWater"
-    )
+    surface_water = ee.Image("JRC/GSW1_4/GlobalSurfaceWater")
 
     permanent = (
         surface_water.select("seasonality")
         .unmask(0)
         .eq(12)
-        .Or(
-            surface_water.select("occurrence")
-            .unmask(0)
-            .gte(90)
-        )
+        .Or(surface_water.select("occurrence").unmask(0).gte(90))
     )
 
     eligible = baseline.And(permanent.Not())
@@ -202,19 +163,9 @@ def build_optical_mask(city, region, crs):
         .reproject(crs=crs, scale=SCALE)
     )
 
-    positive = (
-        candidates.connectedPixelCount(100, True)
-        .gte(MIN_COMPONENT_SIZE)
-        .unmask(0)
-    )
+    positive = candidates.connectedPixelCount(100, True).gte(MIN_COMPONENT_SIZE).unmask(0)
 
-    negative = (
-        valid.gte(MIN_DRY_DAYS)
-        .And(water.eq(0))
-        .And(dry.eq(valid))
-        .And(eligible)
-        .unmask(0)
-    )
+    negative = valid.gte(MIN_DRY_DAYS).And(water.eq(0)).And(dry.eq(valid)).And(eligible).unmask(0)
 
     result = (
         positive.updateMask(positive.Or(negative))
@@ -231,9 +182,7 @@ def process_city(city):
     bbox = get_city_bbox(city)
     crs = get_crs(bbox)
 
-    region = ee.Geometry.Rectangle(
-        list(bbox), proj="EPSG:4326", geodesic=False
-    )
+    region = ee.Geometry.Rectangle(list(bbox), proj="EPSG:4326", geodesic=False)
 
     folder = OUTPUT_DIR / city
     folder.mkdir(parents=True, exist_ok=True)
@@ -244,15 +193,11 @@ def process_city(city):
 
     print(f"Processing optical inventory: {city}", flush=True)
 
-    image, references, during = build_optical_mask(
-        city, region, crs
-    )
+    image, references, during = build_optical_mask(city, region, crs)
 
     download_mask(image, region, crs, mask_path)
 
-    counts = generate_points(
-        mask_path, points_path, city
-    )
+    counts = generate_points(mask_path, points_path, city)
 
     with rasterio.open(mask_path) as source:
         data = source.read(1)
@@ -277,14 +222,9 @@ def process_city(city):
         "flooded_pixels": flooded,
         "dry_pixels": dry,
         "unknown_pixels": unknown,
-        "candidate_flooded_area_km2": round(
-            flooded * SCALE**2 / 1e6, 4
-        ),
+        "candidate_flooded_area_km2": round(flooded * SCALE**2 / 1e6, 4),
         "point_counts": counts,
-        "sample_target_met": all(
-            count >= POINTS_PER_CLASS
-            for count in counts.values()
-        ),
+        "sample_target_met": all(count >= POINTS_PER_CLASS for count in counts.values()),
         "external_validation": "pending",
     }
 
@@ -297,26 +237,29 @@ def process_city(city):
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Optical flood inventory for April 2024"
-    )
+    """Compatibility command; optical production always requires an explicit policy."""
+    from pathlib import Path
 
-    parser.add_argument(
-        "--city",
-        required=True,
-        choices=(*CITIES, "all"),
-    )
+    from .config import load_settings
+    from .inventory import load_options, run
 
+    parser = argparse.ArgumentParser(description="TG-20 optical diagnostic/inventory adapter")
+    parser.add_argument("--city", required=True, help="canonical city ID or alias")
     parser.add_argument("--project", required=True)
-
+    parser.add_argument("--run-id", required=True)
+    parser.add_argument(
+        "--inventory-config",
+        required=True,
+        type=Path,
+        help="explicit method=s2 and reference policy",
+    )
     args = parser.parse_args()
-
-    ee.Initialize(project=args.project)
-
-    cities = CITIES if args.city == "all" else (args.city,)
-
-    for city in cities:
-        process_city(city)
+    settings = load_settings()
+    city = settings.city(args.city)
+    options = load_options(city.id, args.inventory_config)
+    if options.method != "s2":
+        parser.error("optical command requires method=s2 in --inventory-config")
+    run(settings, city.id, project=args.project, run_id=args.run_id, options=options)
 
 
 if __name__ == "__main__":
