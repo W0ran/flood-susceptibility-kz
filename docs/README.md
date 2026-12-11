@@ -27,3 +27,8 @@
 - [TG-20 local commit file plan](tg20-integration-commit-plan.md)
 
 - [TG-20 publication order and exclusions](tg20-publication-plan.md)
+
+## TG-24 PostgreSQL/PostGIS
+
+- [Architecture, migrations, ingestion and TG-25/TG-26 contract](tg24-postgis.md)
+- [Verification, benchmark and technical audit](tg24-verification.md)

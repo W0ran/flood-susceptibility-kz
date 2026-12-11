@@ -37,3 +37,26 @@ token.json
 *.pem
 *.p12
 *.pfx
+
+# TG-24 local database and immutable model bundles
+.env.*
+!.env.example
+*.sql.gz
+*.dump
+*.backup
+*.pgpass
+.pgpass
+.pg_service.conf
+pgdata/
+backups/
+artifacts/
+local/
+*.joblib
+*.pkl
+*.pickle
+.ruff_cache/
+
+/runs/
+dump.sql
+dump-*.sql
+*.dump.sql

@@ -1,0 +1,7 @@
+**
+!requirements-storage.txt
+!src/
+!src/storage/
+!src/storage/**
+**/__pycache__/
+**/*.pyc

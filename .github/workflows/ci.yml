@@ -9,25 +9,35 @@ on:
 jobs:
   python:
     runs-on: ubuntu-latest
+    services:
+      postgis:
+        image: postgis/postgis:16-3.5@sha256:94146ac37bc61e2322f88016056c5920729cb8c64c8542ed590af8fc2abdac07
+        env:
+          POSTGRES_DB: flood_test
+          POSTGRES_PASSWORD: synthetic-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d flood_test"
+          --health-interval 3s --health-timeout 5s --health-retries 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-
       - name: Install packages
         run: pip install -r requirements.txt
-
       - name: Lint
         run: ruff check .
-
-      - name: Tests
-        run: |
-          python -m pytest -q || {
-            code=$?
-            if [ "$code" -eq 5 ] && [ -z "$(find tests -type f -name 'test_*.py')" ]; then
-              echo "No tests yet"
-            else
-              exit "$code"
-            fi
-          }
+      - name: Format
+        run: ruff format --check .
+      - name: Dependencies
+        run: pip check
+      - name: Whitespace
+        run: git diff --check
+      - name: Tests including disposable PostGIS
+        env:
+          TG24_TEST_DATABASE_URL: host=localhost port=5432 dbname=flood_test user=postgres
+          TG24_ALLOW_SCHEMA_RESET: synthetic_test_only
+          PGPASSWORD: synthetic-ci-only
+        run: python -m pytest -q
