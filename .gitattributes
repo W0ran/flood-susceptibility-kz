@@ -1,0 +1,2 @@
+# Migration checksums must remain identical across Windows and Linux checkouts.
+src/storage/migrations/*.sql text eol=lf

@@ -106,3 +106,7 @@ ruff check .                       # lint
 Cities and shared settings live in [`config/cities.yaml`](config/cities.yaml). Pipeline steps run per city (`--city petropavl`) or for all cities (`--city all`); see [`src/README.md`](src/README.md).
 
 TG-20 shared-pipeline integration and the Atyrau real pilot are documented in [docs/tg20-pipeline-integration.md](docs/tg20-pipeline-integration.md). The pilot is pending scientific and QGIS acceptance.
+
+### TG-24 PostgreSQL/PostGIS
+
+Versioned schema, safe TG-22 ingestion, administrative point queries and SHAP/class statistics: [setup and architecture](docs/tg24-postgis.md), [verification and benchmark](docs/tg24-verification.md). After preparing a private .env, initialize with: docker compose run --build --rm migrate. FastAPI remains TG-25.

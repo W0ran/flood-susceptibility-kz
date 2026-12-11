@@ -1,0 +1,2 @@
+# TG-24 DB client; also used by the lightweight migration container.
+psycopg[binary]>=3.2,<4.0
