@@ -1,11 +1,12 @@
 # TG-20 integration with the shared pipeline
 
-This is a local integration worktree, based on TG-20 commit
-`24c37ee1d802cd5c2599f336d4d1faa82e1caf56` (Draft PR #22).
-The existing shared pipeline from PR #15-18, commit
-`6b41bece5b47f07dcece997d53dfd062a0eee406`, was applied without a merge commit.
-No implementation of TG-16, TG-18 or TG-19 was replaced.
+TG-20 integration builds on the original flood inventory implementation (commit `24c37ee`) and the updated shared GIS pipeline from PRs #15–18 (`cd75860`).
 
+The shared pipeline was integrated locally through merge commit `abfcd77`. The four previously preserved TG-20 development commits were transferred onto this updated base.
+
+Local verification completed successfully: 184 tests passed, 5 network tests deselected. Ruff, formatting, dependency and Git checks passed.
+
+Scientific acceptance of the flood inventory remains pending independent validation and agreement on the optical reference and spatial evaluation protocol.
 ## Interface and configuration
 
 `pipeline.inventory.run(settings, city_id, ...)` reuses `Settings.city`, aliases,
