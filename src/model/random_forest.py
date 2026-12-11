@@ -27,7 +27,6 @@ from sklearn.model_selection import GridSearchCV, StratifiedGroupKFold
 from sklearn.neighbors import NearestNeighbors
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
-
 from src.model.baselines import (
     PointSamples,
     SpatialSplit,
@@ -49,16 +48,12 @@ def _file_sha256(path):
 
 def record_sha256(value):
     return hashlib.sha256(
-        json.dumps(
-            value, sort_keys=True, separators=(",", ":"), allow_nan=False
-        ).encode()
+        json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
     ).hexdigest()
 
 
 def grid_sha256(crs, transform, shape):
-    return record_sha256(
-        {"crs": crs, "transform": list(transform)[:6], "shape": list(shape)}
-    )
+    return record_sha256({"crs": crs, "transform": list(transform)[:6], "shape": list(shape)})
 
 
 @dataclass(frozen=True)
@@ -111,9 +106,7 @@ class RFConfig:
             key not in allowed or not isinstance(values, list) or not values
             for key, values in self.param_grid.items()
         ):
-            raise ValueError(
-                "param_grid must contain supported RF parameters and lists"
-            )
+            raise ValueError("param_grid must contain supported RF parameters and lists")
         if not np.isfinite(self.test_fraction) or not 0 < self.test_fraction < 1:
             raise ValueError("test_fraction must be between zero and one")
         if type(self.max_split_states) is not int or self.max_split_states < 1:
@@ -131,9 +124,7 @@ def validate_schema(features):
         if not isinstance(feature.name, str) or not feature.name.strip():
             raise ValueError("Feature names must be non-empty strings")
         if not isinstance(feature.unit, str) or not feature.unit.strip():
-            raise ValueError(
-                "Declare a unit for every feature (use 'category' if needed)"
-            )
+            raise ValueError("Declare a unit for every feature (use 'category' if needed)")
         if feature.categories is not None:
             cats = np.asarray(feature.categories)
             if (
@@ -143,9 +134,7 @@ def validate_schema(features):
                 or not np.isfinite(cats).all()
                 or not (np.diff(cats) > 0).all()
             ):
-                raise ValueError(
-                    "Categories must be finite, numeric, sorted and unique"
-                )
+                raise ValueError("Categories must be finite, numeric, sorted and unique")
     return features
 
 
@@ -265,9 +254,7 @@ def prepare_samples(
     elif block_size_m is not None:
         raise ValueError("Choose supplied groups or generated blocks")
     groups = np.asarray(groups)
-    if groups.shape != ids.shape or any(
-        not isinstance(g, str) or not g.strip() for g in groups
-    ):
+    if groups.shape != ids.shape or any(not isinstance(g, str) or not g.strip() for g in groups):
         raise ValueError("Every sample requires a non-empty spatial group")
     excluded_tokens = {str(label).strip() for label in excluded_labels}
     if excluded_tokens & {"0", "1"}:
@@ -317,12 +304,10 @@ def prepare_samples(
                     "group": str(groups[i]),
                 }
             )
-    matrix = feature_matrix(
-        {f.name: values[keep, j] for j, f in enumerate(features)}, features
-    )
+    matrix = feature_matrix({f.name: values[keep, j] for j, f in enumerate(features)}, features)
     pixel_groups = {}
     pixel_labels = {}
-    for pixel, group, label in zip(pixels[keep], groups[keep], numeric_labels[keep]):
+    for pixel, group, label in zip(pixels[keep], groups[keep], numeric_labels[keep], strict=False):
         key = tuple(pixel)
         if key in pixel_groups and pixel_groups[key] != group:
             raise ValueError("The same raster cell belongs to different spatial groups")
@@ -346,9 +331,7 @@ def prepare_samples(
             "transform": list(reference.transform)[:6],
             "shape": list(reference.data.shape),
             "point_crs": CRS.from_user_input(point_crs).to_string(),
-            "group_method": "supplied"
-            if block_size_m is None
-            else "metric_square_blocks",
+            "group_method": "supplied" if block_size_m is None else "metric_square_blocks",
             "block_size_m": block_size_m,
             "origin": list(origin) if origin is not None else None,
             "namespace": namespace,
@@ -385,16 +368,14 @@ def _validate_dataset(data, config):
         raise ValueError("Missing predictors require impute or cohort preparation")
     if (
         data.ids.shape != data.labels.shape
-        or any(
-            not isinstance(v, str) or not v.strip() for v in [*data.ids, *data.groups]
-        )
+        or any(not isinstance(v, str) or not v.strip() for v in [*data.ids, *data.groups])
         or data.pixels.dtype.kind not in "iu"
         or (data.pixels < 0).any()
         or np.isnan(matrix).all(axis=1).any()
     ):
         raise ValueError("Invalid Dataset IDs/groups/pixels or all-missing row")
     cells = {}
-    for pixel, group, label in zip(data.pixels, data.groups, data.labels):
+    for pixel, group, label in zip(data.pixels, data.groups, data.labels, strict=False):
         key = tuple(pixel)
         if key in cells and cells[key][0] != group:
             raise ValueError("The same raster cell belongs to different spatial groups")
@@ -427,9 +408,7 @@ def _check_separation(coordinates, train, validation, config):
             .kneighbors(coordinates[validation])
         )
         if float(distances.min()) < config.min_separation_m:
-            raise ValueError(
-                "Spatial partitions violate min_separation_m; split unchanged"
-            )
+            raise ValueError("Spatial partitions violate min_separation_m; split unchanged")
 
 
 def split_records(data, split):
@@ -449,7 +428,7 @@ def split_records(data, split):
             "crs": data.provenance["crs"],
         }
         for i, (sid, row, group, label) in enumerate(
-            zip(data.ids, data.source_rows, data.groups, data.labels)
+            zip(data.ids, data.source_rows, data.groups, data.labels, strict=False)
         )
     ]
 
@@ -469,7 +448,7 @@ def load_split(path, data):
         raise ValueError("Shared split must contain every eligible ID exactly once")
     lookup = {r["sample_id"]: r for r in rows}
     train, test = [], []
-    for i, (sid, group, label) in enumerate(zip(data.ids, data.groups, data.labels)):
+    for i, (sid, group, label) in enumerate(zip(data.ids, data.groups, data.labels, strict=False)):
         row = lookup.get(sid)
         if (
             row is None
@@ -482,9 +461,7 @@ def load_split(path, data):
             or float(row["projected_y"]) != data.coordinates[i, 1]
             or row["crs"] != data.provenance["crs"]
         ):
-            raise ValueError(
-                "Shared split IDs, labels, groups or locations differ from cohort"
-            )
+            raise ValueError("Shared split IDs, labels, groups or locations differ from cohort")
         (train if row["split"] == "train" else test).append(i)
     split = SpatialSplit(np.array(train, dtype=int), np.array(test, dtype=int))
     validate_split(split, data.groups, data.labels)
@@ -518,9 +495,7 @@ def _pipeline(features, config):
                 (
                     "imputer",
                     SimpleImputer(
-                        strategy="median"
-                        if feature.categories is None
-                        else "most_frequent"
+                        strategy="median" if feature.categories is None else "most_frequent"
                     ),
                 )
             )
@@ -577,9 +552,7 @@ class RFModel:
 
     def score(self, values):
         positive = list(self.estimator.classes_).index(1)
-        return self.estimator.predict_proba(self.transform_features(values))[
-            :, positive
-        ]
+        return self.estimator.predict_proba(self.transform_features(values))[:, positive]
 
 
 @dataclass(frozen=True)
@@ -592,7 +565,7 @@ class RFResult:
 def train_random_forest(data, config, split=None, *, experiment):
     if (
         not isinstance(experiment, Mapping)
-        or not experiment.get("data_kind") in {"synthetic_test", "real"}
+        or experiment.get("data_kind") not in {"synthetic_test", "real"}
         or not experiment.get("scope")
     ):
         raise ValueError("Declare experiment data_kind and model scope")
@@ -651,6 +624,7 @@ def train_random_forest(data, config, split=None, *, experiment):
                     search.cv_results_["params"],
                     search.cv_results_["mean_test_score"],
                     search.cv_results_["std_test_score"],
+                    strict=False,
                 )
             )
         ],
@@ -694,13 +668,9 @@ def _complete_training_bundle(directory):
             for name in ("model.joblib", "metadata.json", "split.csv", "cohort.csv")
         },
     }
-    (directory / "manifest.json").write_text(
-        json.dumps(manifest, indent=2), encoding="utf-8"
-    )
+    (directory / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     # Completion is published last and without overwriting an existing marker.
-    with tempfile.TemporaryDirectory(
-        prefix=".rf-complete-", dir=directory.parent
-    ) as temporary:
+    with tempfile.TemporaryDirectory(prefix=".rf-complete-", dir=directory.parent) as temporary:
         marker = Path(temporary) / "COMPLETE.json"
         marker.write_text(
             json.dumps(
@@ -725,14 +695,11 @@ def _verify_training_bundle(directory, metadata):
             or marker["format_version"] != 1
             or marker["manifest_sha256"] != _file_sha256(directory / "manifest.json")
             or set(manifest["files"]) != names
-            or {p.name for p in directory.iterdir()}
-            != names | {"manifest.json", "COMPLETE.json"}
+            or {p.name for p in directory.iterdir()} != names | {"manifest.json", "COMPLETE.json"}
         ):
             raise ValueError("RF training bundle completion/file set mismatch")
         for name, checksum in manifest["files"].items():
-            if (directory / name).is_symlink() or _file_sha256(
-                directory / name
-            ) != checksum:
+            if (directory / name).is_symlink() or _file_sha256(directory / name) != checksum:
                 raise ValueError("RF training bundle checksum mismatch")
         with (directory / "split.csv").open(encoding="utf-8", newline="") as file:
             rows = list(csv.DictReader(file))
@@ -763,9 +730,7 @@ def load_model(directory, *, require_training_bundle=False):
     if _file_sha256(payload) != metadata["model_sha256"]:
         raise ValueError("Model checksum mismatch")
     if any(version(name) != value for name, value in metadata["versions"].items()):
-        raise ValueError(
-            "Model dependency versions differ; use the recorded environment"
-        )
+        raise ValueError("Model dependency versions differ; use the recorded environment")
     model = joblib.load(payload)
     if not isinstance(model, RFModel) or json.loads(json.dumps(model.metadata)) != {
         k: v for k, v in metadata.items() if k != "model_sha256"
@@ -795,9 +760,7 @@ def run_from_config(config_path):
         Feature(
             name=f["name"],
             unit=f["unit"],
-            categories=tuple(f["categories"])
-            if f.get("categories") is not None
-            else None,
+            categories=tuple(f["categories"]) if f.get("categories") is not None else None,
         )
         for f in raw["features"]
     )
@@ -810,9 +773,7 @@ def run_from_config(config_path):
 
     output = path(raw["output_directory"])
     if output.exists():
-        raise FileExistsError(
-            "Output directory already exists; no products overwritten"
-        )
+        raise FileExistsError("Output directory already exists; no products overwritten")
     layers = {f["name"]: read_raster(path(f["path"])) for f in raw["features"]}
     inventory = raw["inventory"]
     points_path = path(inventory["points"])
@@ -833,13 +794,9 @@ def run_from_config(config_path):
         excluded_labels=inventory["excluded_labels"],
         **raw.get("blocks", {}),
     )
-    split = (
-        load_split(path(raw["shared_split"]), data) if raw.get("shared_split") else None
-    )
+    split = load_split(path(raw["shared_split"]), data) if raw.get("shared_split") else None
     result = train_random_forest(data, config, split, experiment=raw["experiment"])
-    result.model.metadata["configuration_yaml"] = config_path.read_text(
-        encoding="utf-8"
-    )
+    result.model.metadata["configuration_yaml"] = config_path.read_text(encoding="utf-8")
     result.model.metadata["source_files"] = [
         {"path": str(p), "sha256": _file_sha256(p)}
         for p in [points_path, *[path(f["path"]) for f in raw["features"]]]
@@ -862,7 +819,7 @@ def run_from_config(config_path):
         writer.writerows(
             (sid, *pixel, int(label), group)
             for sid, pixel, label, group in zip(
-                data.ids, data.pixels, data.labels, data.groups
+                data.ids, data.pixels, data.labels, data.groups, strict=False
             )
         )
     _complete_training_bundle(output)

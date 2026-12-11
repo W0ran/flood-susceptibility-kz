@@ -269,9 +269,7 @@ def read_raster(path):
     with rasterio.open(path) as source:
         if source.count != 1 or source.crs is None:
             raise ValueError("Expected a single-band raster with a CRS")
-        return RasterLayer(
-            source.read(1, masked=True), source.crs, source.transform, source.nodata
-        )
+        return RasterLayer(source.read(1, masked=True), source.crs, source.transform, source.nodata)
 
 
 def check_raster_grids(layers):
@@ -285,11 +283,7 @@ def check_raster_grids(layers):
         affine = layer.transform
         coefficients = tuple(affine)[:6]
         determinant = affine.a * affine.e - affine.b * affine.d
-        if (
-            not np.isfinite(coefficients).all()
-            or not np.isfinite(determinant)
-            or determinant == 0
-        ):
+        if not np.isfinite(coefficients).all() or not np.isfinite(determinant) or determinant == 0:
             raise ValueError("Raster transform must be finite and invertible")
         if layer.crs != reference.crs:
             raise ValueError("Raster CRS mismatch")
@@ -336,9 +330,7 @@ def reclassify_factor(layer, config):
             or not (np.diff(boundaries) > 0).all()
         ):
             raise ValueError("Factor boundaries must be finite and strictly increasing")
-        result[valid] = classes[
-            np.searchsorted(boundaries, values[valid], side="right")
-        ]
+        result[valid] = classes[np.searchsorted(boundaries, values[valid], side="right")]
     return RasterLayer(np.ma.array(result, mask=~valid), layer.crs, layer.transform)
 
 
@@ -353,11 +345,7 @@ def _pixels(pixels, shape):
     values = np.asarray(pixels)
     if values.ndim != 2 or values.shape[1] != 2 or values.dtype.kind not in "iu":
         raise ValueError("Pixels must be an Nx2 integer array")
-    if (
-        (values < 0).any()
-        or (values[:, 0] >= shape[0]).any()
-        or (values[:, 1] >= shape[1]).any()
-    ):
+    if (values < 0).any() or (values[:, 0] >= shape[0]).any() or (values[:, 1] >= shape[1]).any():
         raise ValueError("Sample pixel is outside the raster")
     return values
 
@@ -414,15 +402,11 @@ def spatial_block_split(block_ids, labels, config=SplitConfig()):
         next_states = {}
         for (count, seen), selected in states.items():
             next_states.setdefault((count, seen | (flags << 2)), selected)
-            next_states.setdefault(
-                (count + size, seen | flags), selected | (1 << int(group))
-            )
+            next_states.setdefault((count + size, seen | flags), selected | (1 << int(group)))
             if len(next_states) > config.max_states:
                 raise ValueError("Exact split exceeds max_states; no optimum returned")
         states = next_states
-    feasible = [
-        (count, selected) for (count, flags), selected in states.items() if flags == 15
-    ]
+    feasible = [(count, selected) for (count, flags), selected in states.items() if flags == 15]
     if not feasible:
         raise ValueError("Cannot form split with both classes in train and test")
     target = len(labels) * config.test_fraction
@@ -467,13 +451,7 @@ def fit_frequency_ratio(layer, training, classes, valid_mask=None):
         "meter",
     ):
         raise ValueError("FR areas require a projected metric grid")
-    if (
-        abs(
-            layer.transform.a * layer.transform.e
-            - layer.transform.b * layer.transform.d
-        )
-        == 0
-    ):
+    if abs(layer.transform.a * layer.transform.e - layer.transform.b * layer.transform.d) == 0:
         raise ValueError("Raster pixel area is zero")
     pixels = _pixels(training.pixels, values.shape)
     labels = _binary_labels(training.labels)
@@ -488,9 +466,7 @@ def fit_frequency_ratio(layer, training, classes, valid_mask=None):
     area_counts = {int(c): int(np.count_nonzero(values[valid] == c)) for c in classes}
     flood_counts = {int(c): int(np.count_nonzero(flood_values == c)) for c in classes}
     ratios = {
-        int(c): (flood_counts[c] / len(flood)) / (area_counts[c] / area)
-        if area_counts[c]
-        else None
+        int(c): (flood_counts[c] / len(flood)) / (area_counts[c] / area) if area_counts[c] else None
         for c in classes
     }
     return FRResult(ratios, area_counts, flood_counts, area, len(flood))
@@ -499,11 +475,7 @@ def fit_frequency_ratio(layer, training, classes, valid_mask=None):
 def _mapped_values(layer, lookup, valid):
     result = np.zeros(layer.data.shape, dtype=float)
     for value in np.unique(layer.data.data[valid]):
-        if (
-            value not in lookup
-            or lookup[value] is None
-            or not np.isfinite(lookup[value])
-        ):
+        if value not in lookup or lookup[value] is None or not np.isfinite(lookup[value]):
             raise ValueError(f"No finite score for observed class {value}")
         result[valid & (layer.data.data == value)] = lookup[value]
     return result
@@ -514,9 +486,7 @@ def _index_layer(index, valid, reference, nodata):
         raise ValueError("Index contains non-finite values")
     if nodata is not None and np.any(index[valid] == nodata):
         raise ValueError("Index nodata collides with a valid value")
-    return RasterLayer(
-        np.ma.array(index, mask=~valid), reference.crs, reference.transform, nodata
-    )
+    return RasterLayer(np.ma.array(index, mask=~valid), reference.crs, reference.transform, nodata)
 
 
 def weighted_overlay(layers, weights, class_scores, nodata):
@@ -533,7 +503,7 @@ def weighted_overlay(layers, weights, class_scores, nodata):
     ):
         raise ValueError("Expected one normalized non-negative weight per factor")
     index = np.zeros(reference.data.shape, dtype=float)
-    for name, weight in zip(names, weights):
+    for name, weight in zip(names, weights, strict=False):
         index += weight * _mapped_values(layers[name], class_scores[name], valid)
     return _index_layer(index, valid, reference, nodata)
 
@@ -574,9 +544,7 @@ def apply_quantile_intervals(layer, intervals, nodata=0):
         assigned |= selected
     if not np.array_equal(assigned, valid):
         raise ValueError("A valid value falls in an interval without a class")
-    return RasterLayer(
-        np.ma.array(data, mask=~valid), layer.crs, layer.transform, nodata
-    )
+    return RasterLayer(np.ma.array(data, mask=~valid), layer.crs, layer.transform, nodata)
 
 
 def quantile_classify(layer, config=QuantileConfig()):
@@ -598,10 +566,8 @@ def quantile_classify(layer, config=QuantileConfig()):
     raw_bins = np.searchsorted(boundaries, values, side="left")
     occupied = np.unique(raw_bins)
     effective = len(occupied)
-    numbers = (
-        np.rint(np.linspace(1, 5, effective)).astype(int) if effective > 1 else [3]
-    )
-    mapping = dict(zip(occupied.tolist(), map(int, numbers)))
+    numbers = np.rint(np.linspace(1, 5, effective)).astype(int) if effective > 1 else [3]
+    mapping = dict(zip(occupied.tolist(), map(int, numbers), strict=False))
     intervals = tuple(
         QuantileInterval(
             lower_bound=float(boundaries[i - 1]) if i else None,
@@ -658,9 +624,7 @@ def prepare_raster_output(layer, config=COGConfig()):
         if np.any(cast[valid] == nodata):
             raise ValueError("Nodata collides with a valid output value")
         cast[~valid] = nodata
-    return RasterLayer(
-        np.ma.array(cast, mask=~valid), layer.crs, layer.transform, nodata
-    )
+    return RasterLayer(np.ma.array(cast, mask=~valid), layer.crs, layer.transform, nodata)
 
 
 def export_cog(path, layer, config=COGConfig()):
@@ -675,11 +639,7 @@ def export_cog(path, layer, config=COGConfig()):
     destination = Path(path).absolute()
     if destination.exists():
         raise FileExistsError("COG destination already exists")
-    if (
-        not isinstance(config.blocksize, int)
-        or config.blocksize < 128
-        or config.blocksize % 16
-    ):
+    if not isinstance(config.blocksize, int) or config.blocksize < 128 or config.blocksize % 16:
         raise ValueError("COG blocksize must be a multiple of 16, at least 128")
     encoded = prepare_raster_output(layer, config)
     profile = {
@@ -729,12 +689,9 @@ def roc_auc(labels, scores):
     order = np.argsort(scores, kind="stable")
     ranks = np.empty(len(scores), dtype=float)
     _, starts, counts = np.unique(scores[order], return_index=True, return_counts=True)
-    for start, count in zip(starts, counts):
+    for start, count in zip(starts, counts, strict=False):
         ranks[order[start : start + count]] = start + (count + 1) / 2
-    return float(
-        (ranks[labels == 1].sum() - positive * (positive + 1) / 2)
-        / (positive * negative)
-    )
+    return float((ranks[labels == 1].sum() - positive * (positive + 1) / 2) / (positive * negative))
 
 
 def flood_area_metrics(classes, flood_mask, evaluation_mask=None):
@@ -777,15 +734,12 @@ def flood_high_class_share(classes, flood_mask):
     return result.conditional_high_very_high_share
 
 
-def run_baselines(
-    layers, samples, config, split=None, flood_mask=None, evaluation_mask=None
-):
+def run_baselines(layers, samples, config, split=None, flood_mask=None, evaluation_mask=None):
     if set(layers) != set(config.factors) or not layers:
         raise ValueError("Raster names must match configured factors")
     # Matrix row order is explicitly the factor order in configuration.
     classified = {
-        name: reclassify_factor(layers[name], spec)
-        for name, spec in config.factors.items()
+        name: reclassify_factor(layers[name], spec) for name, spec in config.factors.items()
     }
     reference = check_raster_grids(classified.values())
     common = common_valid_mask(classified.values())
@@ -801,7 +755,7 @@ def run_baselines(
     if not ahp.consistent:
         raise ValueError(f"AHP matrix is inconsistent: CR={ahp.cr:.6g}")
     scores = {
-        name: dict(zip(spec.classes, spec.scores))
+        name: dict(zip(spec.classes, spec.scores, strict=False))
         for name, spec in config.factors.items()
     }
     ahp_index = weighted_overlay(classified, ahp.weights, scores, config.index_nodata)
@@ -836,31 +790,21 @@ def run_baselines(
         if flood_mask is not None:
             area = flood_area_metrics(classes.raster, flood_mask, evaluation_mask)
             metrics[name].update(asdict(area))
-            metrics[name]["flood_high_class_share"] = (
-                area.conditional_high_very_high_share
-            )
-    return BaselineResult(
-        split, ahp, fitted, ahp_index, fr_index, ahp_classes, fr_classes, metrics
-    )
+            metrics[name]["flood_high_class_share"] = area.conditional_high_very_high_share
+    return BaselineResult(split, ahp, fitted, ahp_index, fr_index, ahp_classes, fr_classes, metrics)
 
 
 def run_from_config(config_path):
     """Run only with caller-supplied factors, matrix and inventory."""
     config_path = Path(config_path).resolve()
     raw = yaml.safe_load(config_path.read_text(encoding="utf-8"))
-    if (
-        not isinstance(raw, dict)
-        or not raw.get("factors")
-        or raw.get("pairwise_matrix") is None
-    ):
+    if not isinstance(raw, dict) or not raw.get("factors") or raw.get("pairwise_matrix") is None:
         raise ValueError("Supply approved TG-16 factors/matrix and TG-19 raster paths")
     base = config_path.parent
 
     def path(value):
         if not isinstance(value, (str, Path)) or not str(value).strip():
-            raise ValueError(
-                "Configuration requires a non-empty file or directory path"
-            )
+            raise ValueError("Configuration requires a non-empty file or directory path")
         return (base / value).resolve()
 
     factors = {
@@ -878,14 +822,10 @@ def run_from_config(config_path):
         split=SplitConfig(**raw.get("split", {})),
         quantiles=QuantileConfig(**raw.get("quantiles", {})),
         index_nodata=raw.get("index_nodata", -9999.0),
-        index_cog=COGConfig(
-            **{"dtype": "float32", **raw["output"].get("index_cog", {})}
-        ),
+        index_cog=COGConfig(**{"dtype": "float32", **raw["output"].get("index_cog", {})}),
         class_cog=COGConfig(**{"dtype": "uint8", **raw["output"].get("class_cog", {})}),
     )
-    layers = {
-        name: read_raster(path(spec["path"])) for name, spec in raw["factors"].items()
-    }
+    layers = {name: read_raster(path(spec["path"])) for name, spec in raw["factors"].items()}
     reference = check_raster_grids(layers.values())
     inventory = raw["inventory"]
     with path(inventory["points"]).open(encoding="utf-8", newline="") as file:

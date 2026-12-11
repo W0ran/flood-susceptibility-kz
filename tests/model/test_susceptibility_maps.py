@@ -14,8 +14,6 @@ import yaml
 from rasterio.transform import Affine
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
-from test_shap_explainability import make_fixture, mask_file
-
 from src.model.shap_explainability import _publish, sha256
 from src.model.susceptibility_maps import (
     CLASS_NAMES,
@@ -30,6 +28,7 @@ from src.model.susceptibility_maps import (
     save_breaks,
     verify_maps,
 )
+from test_shap_explainability import make_fixture, mask_file
 
 PALETTE = ("#ffffb2", "#fecc5c", "#fd8d3c", "#f03b20", "#bd0026")
 
@@ -74,9 +73,7 @@ def test_known_jenks_optimum_five_classes_repeats_and_boundaries():
         5,
     }
     cuts = np.array(result["boundaries"])[1:-1]
-    np.testing.assert_array_equal(
-        classify_scores(cuts, result["boundaries"]), [1, 2, 3, 4]
-    )
+    np.testing.assert_array_equal(classify_scores(cuts, result["boundaries"]), [1, 2, 3, 4])
     np.testing.assert_array_equal(
         classify_scores(np.nextafter(cuts, 1), result["boundaries"]), [2, 3, 4, 5]
     )
@@ -96,7 +93,7 @@ def test_jenks_matches_independent_exhaustive_partition(values):
     unique = np.unique(values)
     best = np.inf
     for cuts in itertools.combinations(range(1, len(unique)), 4):
-        ranges = zip((0, *cuts), (*cuts, len(unique)))
+        ranges = zip((0, *cuts), (*cuts, len(unique)), strict=False)
         objective = 0.0
         for start, end in ranges:
             group = values[(values >= unique[start]) & (values <= unique[end - 1])]
@@ -146,9 +143,7 @@ def test_breaks_persistence_and_windowed_application(tmp_path):
     whole = classify_scores(values, restored["boundaries"])
     windows = np.zeros_like(whole)
     for row in range(0, 13, 3):
-        windows[row : row + 3] = classify_scores(
-            values[row : row + 3], restored["boundaries"]
-        )
+        windows[row : row + 3] = classify_scores(values[row : row + 3], restored["boundaries"])
     np.testing.assert_array_equal(whole, windows)
     with pytest.raises(FileExistsError):
         save_breaks(tmp_path / "breaks.json", record)
@@ -170,9 +165,7 @@ def score_fixture(root, model_root, values=None, mask=None, transform=None):
         profile = reference.profile
     values = np.resize(known_scores(), (12, 4)) if values is None else values
     mask = np.ones(values.shape, dtype="uint8") if mask is None else mask
-    profile.update(
-        width=values.shape[1], height=values.shape[0], dtype="float64", nodata=-9999
-    )
+    profile.update(width=values.shape[1], height=values.shape[0], dtype="float64", nodata=-9999)
     if transform is not None:
         profile["transform"] = transform
     staging = root / "payload"
@@ -211,20 +204,13 @@ def score_fixture(root, model_root, values=None, mask=None, transform=None):
     return root / "bundle"
 
 
-def test_training_domain_excludes_holdout_and_metadata_repeatable(
-    model_fixture, tmp_path
-):
+def test_training_domain_excludes_holdout_and_metadata_repeatable(model_fixture, tmp_path):
     root, _, _ = model_fixture
     bundle = score_fixture(tmp_path / "source", root)
-    first = build_maps(
-        root / "artifacts", bundle, tmp_path / "maps", settings(), context()
-    )
+    first = build_maps(root / "artifacts", bundle, tmp_path / "maps", settings(), context())
     metadata = verify_maps(tmp_path / "maps")["metadata"]
     assert metadata["model_id"] == sha256(root / "artifacts/model.joblib")
-    assert (
-        len(metadata["class_pixel_counts"]) == 5
-        and sum(metadata["class_pixel_counts"]) == 48
-    )
+    assert len(metadata["class_pixel_counts"]) == 5 and sum(metadata["class_pixel_counts"]) == 48
     assert metadata["coverage"]["valid_area_m2"] == 43200
     rf_metadata = json.loads((root / "artifacts/metadata.json").read_text())
     test_records = [r for r in rf_metadata["split"] if r["split"] == "test"]
@@ -252,9 +238,7 @@ def test_training_domain_excludes_holdout_and_metadata_repeatable(
         before["fitting_domain"]["fit_scores_sha256"]
         == after["fitting_domain"]["fit_scores_sha256"]
     )
-    repeat = build_maps(
-        root / "artifacts", bundle, tmp_path / "repeat", settings(), context()
-    )
+    repeat = build_maps(root / "artifacts", bundle, tmp_path / "repeat", settings(), context())
     assert first == repeat
     assert (tmp_path / "maps/metadata.json").read_bytes() == (
         tmp_path / "repeat/metadata.json"
@@ -264,9 +248,7 @@ def test_training_domain_excludes_holdout_and_metadata_repeatable(
     ).read_bytes()
 
 
-def test_fixed_breaks_cogs_overviews_mask_area_and_preview(
-    model_fixture, tmp_path, monkeypatch
-):
+def test_fixed_breaks_cogs_overviews_mask_area_and_preview(model_fixture, tmp_path, monkeypatch):
     from src.model import susceptibility_maps as module
 
     root, _, _ = model_fixture
@@ -282,9 +264,7 @@ def test_fixed_breaks_cogs_overviews_mask_area_and_preview(
         raise AssertionError("Fixed breaks must never refit")
 
     monkeypatch.setattr(module, "fit_jenks", forbidden)
-    configuration = settings(
-        fitting_domain="fixed_breaks", window_size=64, preview=True
-    )
+    configuration = settings(fitting_domain="fixed_breaks", window_size=64, preview=True)
     metadata = build_maps(
         root / "artifacts",
         bundle,
@@ -297,11 +277,7 @@ def test_fixed_breaks_cogs_overviews_mask_area_and_preview(
     assert metadata["coverage"]["nodata_cells"] == 200
     assert metadata["coverage"]["valid_area_m2"] == (512 * 512 - 200) * 900
     for check in verified["cog_checks"].values():
-        assert (
-            check["layout"] == "COG"
-            and check["overviews"]
-            and check["compression"] == "DEFLATE"
-        )
+        assert check["layout"] == "COG" and check["overviews"] and check["compression"] == "DEFLATE"
     with (
         rasterio.open(tmp_path / "large-maps/classes.tif") as classes,
         rasterio.open(tmp_path / "large-maps/rf_score.tif") as score,
@@ -316,15 +292,11 @@ def test_fixed_breaks_cogs_overviews_mask_area_and_preview(
                 load_breaks(tmp_path / "first/breaks.json")["boundaries"],
             ).filled(0),
         )
-    assert (
-        (tmp_path / "large-maps/diagnostic.png")
-        .read_bytes()
-        .startswith(b"\x89PNG\r\n\x1a\n")
-    )
+    assert (tmp_path / "large-maps/diagnostic.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
     assert all(
         row["name"] == name
         for row, name in zip(
-            json.loads((tmp_path / "large-maps/legend.json").read_text()), CLASS_NAMES
+            json.loads((tmp_path / "large-maps/legend.json").read_text()), CLASS_NAMES, strict=False
         )
     )
 
@@ -341,14 +313,9 @@ def test_direct_rf_inference_without_shap_or_fit(model_fixture, tmp_path, monkey
     monkeypatch.setattr(shap, "TreeExplainer", forbidden)
     monkeypatch.setattr(RandomForestClassifier, "fit", forbidden)
     monkeypatch.setattr(SimpleImputer, "fit", forbidden)
-    infer_rf_scores(
-        root / "artifacts", paths, mask, tmp_path / "direct", settings(), context()
-    )
+    infer_rf_scores(root / "artifacts", paths, mask, tmp_path / "direct", settings(), context())
     model_id = sha256(root / "artifacts/model.joblib")
-    assert (
-        json.loads((tmp_path / "direct/metadata.json").read_text())["model_id"]
-        == model_id
-    )
+    assert json.loads((tmp_path / "direct/metadata.json").read_text())["model_id"] == model_id
     result = build_maps(
         root / "artifacts",
         tmp_path / "direct",
@@ -360,16 +327,12 @@ def test_direct_rf_inference_without_shap_or_fit(model_fixture, tmp_path, monkey
     verify_maps(tmp_path / "maps")
 
 
-def test_bad_grids_empty_values_incomplete_corrupt_and_no_overwrite(
-    model_fixture, tmp_path
-):
+def test_bad_grids_empty_values_incomplete_corrupt_and_no_overwrite(model_fixture, tmp_path):
     root, _, _ = model_fixture
     incomplete = tmp_path / "incomplete"
     incomplete.mkdir()
     with pytest.raises(ValueError, match="corrupt"):
-        build_maps(
-            root / "artifacts", incomplete, tmp_path / "bad", settings(), context()
-        )
+        build_maps(root / "artifacts", incomplete, tmp_path / "bad", settings(), context())
     bundle = score_fixture(tmp_path / "source", root)
     build_maps(root / "artifacts", bundle, tmp_path / "maps", settings(), context())
     with pytest.raises(FileExistsError):
@@ -379,23 +342,15 @@ def test_bad_grids_empty_values_incomplete_corrupt_and_no_overwrite(
         verify_maps(tmp_path / "maps")
     (bundle / "valid.tif").write_bytes(b"broken")
     with pytest.raises(ValueError, match="checksum"):
-        build_maps(
-            root / "artifacts", bundle, tmp_path / "bad-source", settings(), context()
-        )
-    empty = score_fixture(
-        tmp_path / "empty", root, mask=np.zeros((12, 4), dtype="uint8")
-    )
+        build_maps(root / "artifacts", bundle, tmp_path / "bad-source", settings(), context())
+    empty = score_fixture(tmp_path / "empty", root, mask=np.zeros((12, 4), dtype="uint8"))
     with pytest.raises(ValueError, match="No eligible"):
-        build_maps(
-            root / "artifacts", empty, tmp_path / "empty-map", settings(), context()
-        )
+        build_maps(root / "artifacts", empty, tmp_path / "empty-map", settings(), context())
     shifted = score_fixture(
         tmp_path / "shifted", root, transform=Affine(30, 0, 400001, 0, -30, 5700000)
     )
     with pytest.raises(ValueError, match="grid"):
-        build_maps(
-            root / "artifacts", shifted, tmp_path / "shifted-map", settings(), context()
-        )
+        build_maps(root / "artifacts", shifted, tmp_path / "shifted-map", settings(), context())
     constant = score_fixture(tmp_path / "constant", root, values=np.full((12, 4), 0.5))
     with pytest.raises(ValueError, match="five unique"):
         build_maps(
@@ -436,14 +391,10 @@ def test_mismatched_score_mask_grids_and_invalid_scores(model_fixture, tmp_path)
     manifest["files"]["valid.tif"] = sha256(bundle / "valid.tif")
     (bundle / "manifest.json").write_text(json.dumps(manifest))
     (bundle / "COMPLETE.json").write_text(
-        json.dumps(
-            {"format_version": 1, "manifest_sha256": sha256(bundle / "manifest.json")}
-        )
+        json.dumps({"format_version": 1, "manifest_sha256": sha256(bundle / "manifest.json")})
     )
     with pytest.raises(ValueError, match="transform"):
-        build_maps(
-            root / "artifacts", bundle, tmp_path / "mismatch-map", settings(), context()
-        )
+        build_maps(root / "artifacts", bundle, tmp_path / "mismatch-map", settings(), context())
 
 
 def test_cli_and_context_configuration(model_fixture, tmp_path):
@@ -487,13 +438,12 @@ def test_verified_shap_bundle_input_without_shap_recalculation(
     model_fixture, tmp_path, monkeypatch
 ):
     import shap
-    from test_shap_explainability import config as shap_settings
-
     from src.model.shap_explainability import (
         RFExplainer,
         SpatialConfig,
         explain_rasters,
     )
+    from test_shap_explainability import config as shap_settings
 
     root, paths, _ = model_fixture
     mask = mask_file(tmp_path / "eligible.tif", paths["test_signal"])
@@ -554,9 +504,7 @@ def test_interrupted_map_publication_rejected(model_fixture, tmp_path, monkeypat
         verify_maps(tmp_path / "incomplete-map")
 
 
-def test_frozen_breaks_do_not_require_five_occupied_application_classes(
-    model_fixture, tmp_path
-):
+def test_frozen_breaks_do_not_require_five_occupied_application_classes(model_fixture, tmp_path):
     root, _, _ = model_fixture
     bundle = score_fixture(tmp_path / "source", root)
     build_maps(root / "artifacts", bundle, tmp_path / "original", settings(), context())
@@ -579,9 +527,7 @@ def test_frozen_breaks_do_not_require_five_occupied_application_classes(
 def test_source_territory_cannot_be_relabelled(model_fixture, tmp_path, field):
     root, paths, _ = model_fixture
     mask = mask_file(tmp_path / "eligible.tif", paths["test_signal"])
-    infer_rf_scores(
-        root / "artifacts", paths, mask, tmp_path / "direct", settings(), context()
-    )
+    infer_rf_scores(root / "artifacts", paths, mask, tmp_path / "direct", settings(), context())
     contradictory = replace(context(), **{field: "another-territory"})
     with pytest.raises(ValueError, match=field):
         build_maps(
@@ -633,7 +579,6 @@ def test_source_data_kind_must_match_model(model_fixture, tmp_path):
 @pytest.mark.parametrize("categorical", [True, False])
 def test_cog_overview_content_cannot_be_certified_by_tags(tmp_path, categorical):
     from rasterio.shutil import copy as copy_raster
-
     from src.model.susceptibility_maps import _check_cog
 
     raw, cog = tmp_path / "raw.tif", tmp_path / "wrong.tif"
@@ -665,7 +610,6 @@ def test_cog_overview_content_cannot_be_certified_by_tags(tmp_path, categorical)
 
 def test_cog_validation_reads_bounded_overview_windows(tmp_path, monkeypatch):
     from rasterio.shutil import copy as copy_raster
-
     from src.model import susceptibility_maps as module
 
     raw, cog = tmp_path / "raw.tif", tmp_path / "correct.tif"
@@ -721,9 +665,7 @@ def test_cog_validation_reads_bounded_overview_windows(tmp_path, monkeypatch):
     assert reads
 
 
-def test_source_grid_metadata_is_checked_even_with_fixed_breaks(
-    model_fixture, tmp_path
-):
+def test_source_grid_metadata_is_checked_even_with_fixed_breaks(model_fixture, tmp_path):
     root, _, _ = model_fixture
     bundle = score_fixture(tmp_path / "source", root)
     build_maps(root / "artifacts", bundle, tmp_path / "first", settings(), context())

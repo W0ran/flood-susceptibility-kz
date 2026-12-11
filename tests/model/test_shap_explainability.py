@@ -14,8 +14,6 @@ from shapely.geometry import box, mapping
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import OneHotEncoder
-from test_random_forest import inputs, write_synthetic_config
-
 from src.model.random_forest import run_from_config as train_fixture
 from src.model.shap_explainability import (
     Explanations,
@@ -35,6 +33,7 @@ from src.model.shap_explainability import (
     validate_spatial,
     verify_bundle,
 )
+from test_random_forest import inputs, write_synthetic_config
 
 
 def config(mode="tree_path_dependent", output="raw", batch=7):
@@ -129,9 +128,7 @@ def test_reaggregated_synthetic_zones_keep_data_kind(fitted, tmp_path):
         SpatialConfig(3, "float32", -9999),
         city_id="test-city",
     )
-    rows = aggregate_zones(
-        tmp_path / "spatial", zones(), "EPSG:32642", city_id="test-city"
-    )
+    rows = aggregate_zones(tmp_path / "spatial", zones(), "EPSG:32642", city_id="test-city")
     assert rows[0]["provenance"]["experiment"]["data_kind"] == "synthetic_test"
     assert rows[0]["provenance"]["artifact_notice"] == "SYNTHETIC SOFTWARE TEST"
 
@@ -144,9 +141,7 @@ def test_reaggregated_synthetic_zones_keep_data_kind(fitted, tmp_path):
         ("interventional", "probability"),
     ],
 )
-def test_treeexplainer_class1_additivity_background_and_repeatability(
-    fitted, mode, output
-):
+def test_treeexplainer_class1_additivity_background_and_repeatability(fitted, mode, output):
     root, paths, _ = fitted
     engine = RFExplainer(
         root / "artifacts",
@@ -172,20 +167,12 @@ def test_treeexplainer_class1_additivity_background_and_repeatability(
         result.grouped_phi, other.explain(batch_values(fitted)).grouped_phi, atol=1e-12
     )
     assert engine.provenance()["output_space"] == "class_1_rf_score"
-    assert any(
-        "ndarray" in value for value in engine.provenance()["observed_shap_formats"]
-    )
+    assert any("ndarray" in value for value in engine.provenance()["observed_shap_formats"])
     if mode == "interventional":
         train_ids = {
-            r["sample_id"]
-            for r in engine.model.metadata["split"]
-            if r["split"] == "train"
+            r["sample_id"] for r in engine.model.metadata["split"] if r["split"] == "train"
         }
-        test_ids = {
-            r["sample_id"]
-            for r in engine.model.metadata["split"]
-            if r["split"] == "test"
-        }
+        test_ids = {r["sample_id"] for r in engine.model.metadata["split"] if r["split"] == "test"}
         assert len(engine.background_ids) == 12
         assert set(engine.background_ids) <= train_ids
         assert not set(engine.background_ids) & test_ids
@@ -232,9 +219,7 @@ def test_no_rf_or_preprocessor_refit(fitted, monkeypatch):
     before = sha256(root / "artifacts/model.joblib")
     for cls in (RandomForestClassifier, SimpleImputer, OneHotEncoder):
         monkeypatch.setattr(cls, "fit", forbidden)
-    engine = RFExplainer(
-        root / "artifacts", config("interventional", "probability"), paths
-    )
+    engine = RFExplainer(root / "artifacts", config("interventional", "probability"), paths)
     fitted_hash = joblib.hash(engine.model.pipeline)
     engine.explain(batch_values(fitted))
     assert fitted_hash == joblib.hash(engine.model.pipeline)
@@ -265,9 +250,7 @@ def test_one_hot_signed_grouping_and_global_absolute_importance(tmp_path):
     result = engine.explain(batch_values(fitted))
     assert engine.mapping.tolist() == [0, 0, 1]
     assert result.transformed_phi.shape == (48, 3)
-    np.testing.assert_allclose(
-        result.grouped_phi[:, 0], result.transformed_phi[:, :2].sum(axis=1)
-    )
+    np.testing.assert_allclose(result.grouped_phi[:, 0], result.transformed_phi[:, :2].sum(axis=1))
     np.testing.assert_allclose(
         result.base + result.grouped_phi.sum(axis=1), result.score, atol=1e-12
     )
@@ -315,9 +298,7 @@ def test_local_persistence_contract_zero_contributions_and_corruption(fitted, tm
     metadata, arrays = load_local(tmp_path / "local")
     np.testing.assert_array_equal(result.grouped_phi, arrays["grouped_phi"])
     assert metadata["model_id"] == sha256(root / "artifacts/model.joblib")
-    records = json.loads(
-        (tmp_path / "local/local-records.json").read_text(encoding="utf-8")
-    )
+    records = json.loads((tmp_path / "local/local-records.json").read_text(encoding="utf-8"))
     assert records[0]["provenance"]["experiment"]["data_kind"] == "synthetic_test"
     assert records[0]["provenance"]["artifact_notice"] == "SYNTHETIC SOFTWARE TEST"
     assert {
@@ -361,9 +342,7 @@ def test_local_persistence_contract_zero_contributions_and_corruption(fitted, tm
 
 
 @pytest.mark.parametrize("dtype", ["float32", "float64"])
-def test_spatial_windowed_equals_full_and_saved_additivity_zones(
-    fitted, tmp_path, dtype
-):
+def test_spatial_windowed_equals_full_and_saved_additivity_zones(fitted, tmp_path, dtype):
     root, paths, _ = fitted
     engine = RFExplainer(root / "artifacts", config())
     mask = mask_file(tmp_path / "mask.tif", paths["test_signal"])
@@ -386,18 +365,9 @@ def test_spatial_windowed_equals_full_and_saved_additivity_zones(
     with rasterio.open(paths["test_signal"]) as reference:
         for i, filename in enumerate(metadata["factor_files"]):
             with rasterio.open(directory / filename) as source:
-                assert (
-                    source.crs == reference.crs
-                    and source.transform == reference.transform
-                )
-                assert (
-                    source.shape == reference.shape
-                    and source.bounds == reference.bounds
-                )
-                assert (
-                    source.nodata == -9999
-                    and source.tags()["units"] == "class_1_rf_score"
-                )
+                assert source.crs == reference.crs and source.transform == reference.transform
+                assert source.shape == reference.shape and source.bounds == reference.bounds
+                assert source.nodata == -9999 and source.tags()["units"] == "class_1_rf_score"
                 np.testing.assert_allclose(
                     source.read(1).ravel(), full.grouped_phi[:, i], atol=1e-7
                 )
@@ -405,25 +375,18 @@ def test_spatial_windowed_equals_full_and_saved_additivity_zones(
     assert rows[1]["valid_cells"] == 48 and rows[1]["valid_area_m2"] == 43200
     assert rows[2]["valid_cells"] == 24 and rows[2]["valid_area_m2"] == 21600
     assert rows[3]["valid_cells"] == rows[4]["valid_cells"] == 0
-    assert (
-        rows[3]["nodata_fraction"] is None
-        and rows[3]["features"][0]["importance"] is None
-    )
-    reaggregated = aggregate_zones(
-        directory, zones(), "EPSG:32642", city_id="test-city"
-    )
-    for before, after in zip(rows[1:], reaggregated):
+    assert rows[3]["nodata_fraction"] is None and rows[3]["features"][0]["importance"] is None
+    reaggregated = aggregate_zones(directory, zones(), "EPSG:32642", city_id="test-city")
+    for before, after in zip(rows[1:], reaggregated, strict=False):
         assert before["valid_cells"] == after["valid_cells"]
-        for a, b in zip(before["features"], after["features"]):
+        for a, b in zip(before["features"], after["features"], strict=False):
             if a["importance"] is not None:
                 assert a["importance"] == pytest.approx(b["importance"], abs=1e-7)
     with pytest.raises(ValueError, match="CRS"):
         aggregate_zones(directory, zones(), "EPSG:4326", city_id="test-city")
 
 
-@pytest.mark.parametrize(
-    "policy,expected", [("impute", 46), ("drop", 45), ("error", None)]
-)
+@pytest.mark.parametrize("policy,expected", [("impute", 46), ("drop", 45), ("error", None)])
 def test_spatial_nodata_and_missing_policies(fitted, tmp_path, policy, expected):
     root, paths, _ = fitted
     changed = {}
@@ -542,9 +505,7 @@ def test_grid_schema_polygon_mask_and_nodata_collision_fail_safely(fitted, tmp_p
         )
 
 
-def test_partial_publication_and_corrupt_rasters_are_rejected(
-    fitted, tmp_path, monkeypatch
-):
+def test_partial_publication_and_corrupt_rasters_are_rejected(fitted, tmp_path, monkeypatch):
     from src.model import shap_explainability as module
 
     root, paths, _ = fitted
@@ -604,9 +565,7 @@ def test_spatial_cli_config(fitted, tmp_path):
 def test_all_excluded_domain_and_export_tolerance(fitted, tmp_path):
     root, paths, _ = fitted
     engine = RFExplainer(root / "artifacts", config())
-    mask = mask_file(
-        tmp_path / "mask.tif", paths["test_signal"], np.zeros((12, 4), dtype="uint8")
-    )
+    mask = mask_file(tmp_path / "mask.tif", paths["test_signal"], np.zeros((12, 4), dtype="uint8"))
     metadata = explain_rasters(
         engine,
         paths,
@@ -619,12 +578,8 @@ def test_all_excluded_domain_and_export_tolerance(fitted, tmp_path):
     )
     assert metadata["valid_cells"] == 0
     assert validate_spatial(tmp_path / "empty")["max_saved_additivity_error"] == 0
-    rows = json.loads(
-        (tmp_path / "empty/zone-summaries.json").read_text(encoding="utf-8")
-    )
-    assert (
-        rows[1]["nodata_fraction"] == 1 and rows[1]["features"][0]["importance"] is None
-    )
+    rows = json.loads((tmp_path / "empty/zone-summaries.json").read_text(encoding="utf-8"))
+    assert rows[1]["nodata_fraction"] == 1 and rows[1]["features"][0]["importance"] is None
     mask_file(mask, paths["test_signal"])
     engine.config = replace(engine.config, export_atol=0, rtol=0)
     with pytest.raises(ValueError, match="additivity"):

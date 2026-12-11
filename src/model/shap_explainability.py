@@ -24,7 +24,6 @@ from rasterio.windows import Window
 from shapely import get_coordinates
 from shapely.geometry import shape
 from sklearn.ensemble import RandomForestClassifier
-
 from src.model.baselines import RasterLayer, check_raster_grids
 from src.model.random_forest import (
     feature_matrix,
@@ -43,9 +42,7 @@ def sha256(path):
 
 
 def _json(path, value):
-    Path(path).write_text(
-        json.dumps(value, indent=2, allow_nan=False), encoding="utf-8"
-    )
+    Path(path).write_text(json.dumps(value, indent=2, allow_nan=False), encoding="utf-8")
 
 
 @dataclass(frozen=True)
@@ -64,34 +61,25 @@ class SHAPConfig:
         if self.feature_perturbation not in {"interventional", "tree_path_dependent"}:
             raise ValueError("Choose explicit interventional or tree_path_dependent")
         if self.model_output not in {"raw", "probability"}:
-            raise ValueError(
-                "Only RF class-score raw/probability outputs are supported"
-            )
+            raise ValueError("Only RF class-score raw/probability outputs are supported")
         if self.feature_perturbation == "tree_path_dependent":
             if (
                 self.model_output != "raw"
                 or self.background_selection != "none"
                 or self.background_size != 0
             ):
-                raise ValueError(
-                    "Path-dependent RF requires raw output and no external background"
-                )
+                raise ValueError("Path-dependent RF requires raw output and no external background")
         elif (
             self.background_selection != "seeded_train_sample"
             or type(self.background_size) is not int
             or self.background_size < 1
         ):
-            raise ValueError(
-                "Interventional SHAP requires seeded_train_sample and positive size"
-            )
+            raise ValueError("Interventional SHAP requires seeded_train_sample and positive size")
         if type(self.seed) is not int or not 0 <= self.seed < 2**32:
             raise ValueError("Supply a fixed integer seed")
         if type(self.batch_size) is not int or self.batch_size < 1:
             raise ValueError("batch_size must be positive")
-        if any(
-            not np.isfinite(v) or v < 0
-            for v in (self.atol, self.rtol, self.export_atol)
-        ):
+        if any(not np.isfinite(v) or v < 0 for v in (self.atol, self.rtol, self.export_atol)):
             raise ValueError("Additivity tolerances must be finite and non-negative")
 
 
@@ -111,15 +99,9 @@ class SpatialConfig:
 
 
 def _grid(source):
-    if (
-        source.count != 1
-        or source.crs is None
-        or np.dtype(source.dtypes[0]).kind not in "iuf"
-    ):
+    if source.count != 1 or source.crs is None or np.dtype(source.dtypes[0]).kind not in "iuf":
         raise ValueError("Expected numeric single-band raster with CRS")
-    return RasterLayer(
-        np.broadcast_to(np.int8(0), source.shape), source.crs, source.transform
-    )
+    return RasterLayer(np.broadcast_to(np.int8(0), source.shape), source.crs, source.transform)
 
 
 def _metric_grid(sources):
@@ -145,12 +127,7 @@ def _open_factors(paths, features):
 def _read_matrix(sources, window):
     columns = []
     for source in sources:
-        values = (
-            source.read(1, window=window, masked=True)
-            .astype(float)
-            .filled(np.nan)
-            .ravel()
-        )
+        values = source.read(1, window=window, masked=True).astype(float).filled(np.nan).ravel()
         values[~np.isfinite(values)] = np.nan
         columns.append(values)
     return np.column_stack(columns)
@@ -181,11 +158,9 @@ def training_background(model, paths, config):
     if config.background_size > len(records):
         raise ValueError("Background size exceeds the training cohort")
     expected = model.metadata.get("source_files", [])[1:]
-    if len(expected) != len(model.features) or list(paths) != [
-        f.name for f in model.features
-    ]:
+    if len(expected) != len(model.features) or list(paths) != [f.name for f in model.features]:
         raise ValueError("Training source provenance is required for background")
-    for path, original in zip(paths.values(), expected):
+    for path, original in zip(paths.values(), expected, strict=False):
         if sha256(path) != original["sha256"]:
             raise ValueError("Background rasters differ from fitted training sources")
     with _open_factors(paths, model.features) as sources:
@@ -262,9 +237,7 @@ class RFExplainer:
         if config.feature_perturbation == "interventional":
             if background_rasters is None:
                 raise ValueError("Interventional SHAP needs verified training rasters")
-            background, ids = training_background(
-                self.model, background_rasters, config
-            )
+            background, ids = training_background(self.model, background_rasters, config)
         elif background_rasters is not None:
             raise ValueError("Path-dependent mode must not receive external background")
         self.tree = shap.TreeExplainer(
@@ -298,9 +271,7 @@ class RFExplainer:
             "output_space": "class_1_rf_score",
             "tree_model_output": self.config.model_output,
             "background_ids": self.background_ids,
-            "background_sha256": hashlib.sha256(
-                self.background_values.tobytes()
-            ).hexdigest()
+            "background_sha256": hashlib.sha256(self.background_values.tobytes()).hexdigest()
             if self.background_values is not None
             else None,
             "background_semantics": "sampled verified train points"
@@ -333,9 +304,7 @@ class RFExplainer:
             batch = matrix[start : start + self.config.batch_size]
             columns = {f.name: batch[:, i] for i, f in enumerate(self.model.features)}
             transformed = self.model.transform_features(columns)
-            raw = self.tree.shap_values(
-                transformed, check_additivity=False, approximate=False
-            )
+            raw = self.tree.shap_values(transformed, check_additivity=False, approximate=False)
             phi, base, positive = _positive_output(
                 raw,
                 self.tree.expected_value,
@@ -349,10 +318,7 @@ class RFExplainer:
             score = self.model.score(columns)
             base = np.full(len(batch), base)
             factors = np.column_stack(
-                [
-                    phi[:, self.mapping == i].sum(axis=1)
-                    for i in range(len(self.model.features))
-                ]
+                [phi[:, self.mapping == i].sum(axis=1) for i in range(len(self.model.features))]
             )
             maximum = max(
                 maximum,
@@ -406,9 +372,7 @@ class _Summary:
             "valid_cells": self.count,
             "valid_coverage": self.count / self.total if self.total else None,
             "domain_cells": self.total,
-            "valid_area_m2": self.count * pixel_area
-            if pixel_area is not None
-            else None,
+            "valid_area_m2": self.count * pixel_area if pixel_area is not None else None,
             "nodata_fraction": 1 - self.count / self.total if self.total else None,
             "mean_base_value": self.base / self.count if self.count else None,
             "mean_rf_score": self.score / self.count if self.count else None,
@@ -426,9 +390,7 @@ class _Summary:
                     else None,
                     "importance": float(importance[i]) if self.count else None,
                     "importance_method": "mean_absolute_after_signed_one_hot_grouping",
-                    "relative_importance_percent": float(
-                        100 * self.absolute[i] / denominator
-                    )
+                    "relative_importance_percent": float(100 * self.absolute[i] / denominator)
                     if denominator
                     else (0.0 if self.count else None),
                     "rank": ranks.get(i),
@@ -441,15 +403,10 @@ class _Summary:
 
 def local_records(engine, explanation, sample_ids, city_id, zone_id):
     if any(
-        not isinstance(value, str) or not value.strip()
-        for value in (city_id, zone_id, *sample_ids)
+        not isinstance(value, str) or not value.strip() for value in (city_id, zone_id, *sample_ids)
     ):
-        raise ValueError(
-            "Local explanations require non-empty string city/zone/sample IDs"
-        )
-    if len(sample_ids) != len(explanation.score) or len(set(sample_ids)) != len(
-        sample_ids
-    ):
+        raise ValueError("Local explanations require non-empty string city/zone/sample IDs")
+    if len(sample_ids) != len(explanation.score) or len(set(sample_ids)) != len(sample_ids):
         raise ValueError("Supply unique IDs matching explained samples")
     provenance = engine.provenance()
     records = []
@@ -547,12 +504,8 @@ def save_local(engine, values, sample_ids, directory, *, city_id, zone_id):
     result = engine.explain(values)
     records = local_records(engine, result, sample_ids, city_id, zone_id)
     summary = _Summary(len(engine.model.features))
-    summary.add(
-        result.values, result.grouped_phi, result.base, result.score, len(result.score)
-    )
-    with tempfile.TemporaryDirectory(
-        prefix=".shap-local-", dir=output.parent
-    ) as temporary:
+    summary.add(result.values, result.grouped_phi, result.base, result.score, len(result.score))
+    with tempfile.TemporaryDirectory(prefix=".shap-local-", dir=output.parent) as temporary:
         staging = Path(temporary)
         np.savez_compressed(
             staging / "explanations.npz",
@@ -592,8 +545,7 @@ def load_local(directory):
     config = SHAPConfig(**metadata["config"])
     mapping = np.asarray(metadata["transformed_to_original"])
     if (
-        set(values)
-        != {"values", "transformed_phi", "grouped_phi", "base", "score", "sample_ids"}
+        set(values) != {"values", "transformed_phi", "grouped_phi", "base", "score", "sample_ids"}
         or values["values"].shape != (n, p)
         or values["grouped_phi"].shape != (n, p)
         or values["base"].shape != (n,)
@@ -610,9 +562,7 @@ def load_local(directory):
     regrouped = np.column_stack(
         [values["transformed_phi"][:, mapping == i].sum(axis=1) for i in range(p)]
     )
-    if not np.allclose(
-        regrouped, values["grouped_phi"], atol=config.atol, rtol=config.rtol
-    ):
+    if not np.allclose(regrouped, values["grouped_phi"], atol=config.atol, rtol=config.rtol):
         raise ValueError("Saved signed grouping mismatch")
     _additivity(
         values["transformed_phi"],
@@ -634,19 +584,12 @@ def load_local(directory):
 def _windows(source, size):
     for row in range(0, source.height, size):
         for col in range(0, source.width, size):
-            yield Window(
-                col, row, min(size, source.width - col), min(size, source.height - row)
-            )
+            yield Window(col, row, min(size, source.width - col), min(size, source.height - row))
 
 
 def explain_cells(engine, paths, eligible_mask, pixels):
     pixels = np.asarray(pixels)
-    if (
-        pixels.ndim != 2
-        or pixels.shape[1] != 2
-        or pixels.dtype.kind not in "iu"
-        or not len(pixels)
-    ):
+    if pixels.ndim != 2 or pixels.shape[1] != 2 or pixels.dtype.kind not in "iu" or not len(pixels):
         raise ValueError("Selected pixels must be a non-empty Nx2 integer array")
     with (
         _open_factors(paths, engine.model.features) as sources,
@@ -667,9 +610,7 @@ def explain_cells(engine, paths, eligible_mask, pixels):
                 raise ValueError("Selected cell is excluded by eligibility mask")
             rows.append(_read_matrix(sources, window)[0])
     values = np.array(rows)
-    return engine.explain(
-        {f.name: values[:, i] for i, f in enumerate(engine.model.features)}
-    )
+    return engine.explain({f.name: values[:, i] for i, f in enumerate(engine.model.features)})
 
 
 def _zones(zones, crs, grid_crs):
@@ -706,9 +647,7 @@ def _validate_spatial_files(directory, metadata):
     names = [*metadata["factor_files"], "base.tif", "rf_score.tif", "valid.tif"]
     maximum, count = 0.0, 0
     with ExitStack() as stack:
-        sources = [
-            stack.enter_context(rasterio.open(directory / name)) for name in names
-        ]
+        sources = [stack.enter_context(rasterio.open(directory / name)) for name in names]
         _metric_grid(sources)
         for source in sources[:-1]:
             if (
@@ -730,9 +669,7 @@ def _validate_spatial_files(directory, metadata):
             valid = ~np.ma.getmaskarray(arrays[0])
             if any(not np.array_equal(~np.ma.getmaskarray(a), valid) for a in arrays):
                 raise ValueError("Output valid masks differ")
-            if not np.array_equal(
-                sources[-1].read(1, window=window), valid.astype("uint8")
-            ):
+            if not np.array_equal(sources[-1].read(1, window=window), valid.astype("uint8")):
                 raise ValueError("Saved eligibility differs from SHAP masks")
             phi = np.column_stack([a.data[valid] for a in arrays[:-2]])
             maximum = max(
@@ -777,10 +714,7 @@ def explain_rasters(
     if (
         not isinstance(run_id, str)
         or not run_id.strip()
-        or (
-            grid_id is not None
-            and (not isinstance(grid_id, str) or not grid_id.strip())
-        )
+        or (grid_id is not None and (not isinstance(grid_id, str) or not grid_id.strip()))
     ):
         raise ValueError("Supply nonempty run_id/grid_id")
     output = Path(directory).resolve()
@@ -794,9 +728,7 @@ def explain_rasters(
     ):
         _metric_grid([*sources, mask])
         reference = sources[0]
-        geometry_id = grid_sha256(
-            reference.crs.to_string(), reference.transform, reference.shape
-        )
+        geometry_id = grid_sha256(reference.crs.to_string(), reference.transform, reference.shape)
         zone_specs = _zones(zones, zones_crs, reference.crs) if zones else []
         summaries = [_Summary(p) for _ in range(len(zone_specs) + 1)]
         names = [f"shap_{i:03}.tif" for i in range(p)]
@@ -816,9 +748,7 @@ def explain_rasters(
             "nodata": spatial_config.nodata,
             "compress": "DEFLATE",
         }
-        with tempfile.TemporaryDirectory(
-            prefix=".shap-spatial-", dir=output.parent
-        ) as temporary:
+        with tempfile.TemporaryDirectory(prefix=".shap-spatial-", dir=output.parent) as temporary:
             staging = Path(temporary)
             with ExitStack() as stack:
                 targets = [
@@ -845,20 +775,14 @@ def explain_rasters(
                     matrix = _read_matrix(sources, window)
                     allowed = mask.read(1, window=window, masked=True)
                     if not np.isin(allowed.compressed(), (0, 1)).all():
-                        raise ValueError(
-                            "Eligibility mask must contain 0/1 or masked NoData"
-                        )
-                    domain = (
-                        ~np.ma.getmaskarray(allowed) & (allowed.data == 1)
-                    ).ravel()
+                        raise ValueError("Eligibility mask must contain 0/1 or masked NoData")
+                    domain = (~np.ma.getmaskarray(allowed) & (allowed.data == 1)).ravel()
                     finite = np.isfinite(matrix)
                     if (
                         engine.model.missing == "error"
                         and (domain & finite.any(axis=1) & ~finite.all(axis=1)).any()
                     ):
-                        raise ValueError(
-                            "Missing predictors in eligible cells under error policy"
-                        )
+                        raise ValueError("Missing predictors in eligible cells under error policy")
                     valid = domain & (
                         finite.any(axis=1)
                         if engine.model.missing == "impute"
@@ -874,10 +798,7 @@ def explain_rasters(
                     base = score = np.empty(0)
                     if valid.any():
                         explanation = engine.explain(
-                            {
-                                f.name: matrix[valid, i]
-                                for i, f in enumerate(engine.model.features)
-                            }
+                            {f.name: matrix[valid, i] for i, f in enumerate(engine.model.features)}
                         )
                         phi, base, score = (
                             explanation.grouped_phi,
@@ -890,18 +811,12 @@ def explain_rasters(
                             not np.isfinite(cast).all()
                             or (
                                 cast
-                                == np.asarray(
-                                    spatial_config.nodata, dtype=spatial_config.dtype
-                                )
+                                == np.asarray(spatial_config.nodata, dtype=spatial_config.dtype)
                             ).any()
                         ):
-                            raise ValueError(
-                                "NoData collision or unrepresentable SHAP output"
-                            )
+                            raise ValueError("NoData collision or unrepresentable SHAP output")
                         max_raw = max(max_raw, explanation.max_error)
-                        max_cast_value = max(
-                            max_cast_value, float(np.max(np.abs(raw - cast)))
-                        )
+                        max_cast_value = max(max_cast_value, float(np.max(np.abs(raw - cast))))
                         max_cast = max(
                             max_cast,
                             _additivity(
@@ -936,20 +851,14 @@ def explain_rasters(
                             int(selected.sum()),
                         )
                     for i, target in enumerate(targets):
-                        target.write(
-                            output_values[:, i].reshape(shape_), 1, window=window
-                        )
-                    valid_target.write(
-                        valid.reshape(shape_).astype("uint8"), 1, window=window
-                    )
+                        target.write(output_values[:, i].reshape(shape_), 1, window=window)
+                    valid_target.write(valid.reshape(shape_).astype("uint8"), 1, window=window)
             metadata = {
                 **engine.provenance(),
                 "kind": "spatial",
                 "city_id": city_id,
                 "run_id": run_id,
-                "grid_id": grid_id
-                if grid_id is not None
-                else f"grid-sha256:{geometry_id}",
+                "grid_id": grid_id if grid_id is not None else f"grid-sha256:{geometry_id}",
                 "grid_sha256": geometry_id,
                 "spatial_config": asdict(spatial_config),
                 "factor_files": names,
@@ -964,7 +873,8 @@ def explain_rasters(
                 "max_additivity_error": max_raw,
                 "max_cast_vs_original_score_error": max_cast,
                 "max_value_cast_error": max_cast_value,
-                "zone_rule": "GDAL polygon rasterization, pixel centre, all_touched=False; clipped to raster footprint; overlapping zones independent",
+                "zone_rule": "GDAL polygon rasterization, pixel centre, all_touched=False; "
+                "clipped to raster footprint; overlapping zones independent",
                 "zones": list(zones),
                 "zones_crs": str(zones_crs) if zones_crs is not None else None,
                 "source_files": [
@@ -973,22 +883,18 @@ def explain_rasters(
                         "path": str(Path(path).resolve()),
                         "sha256": sha256(path),
                     }
-                    for f, path in zip(engine.model.features, paths.values())
+                    for f, path in zip(engine.model.features, paths.values(), strict=False)
                 ],
                 "eligible_mask": {
                     "path": str(Path(eligible_mask).resolve()),
                     "sha256": sha256(eligible_mask),
                 },
             }
-            metadata["max_saved_additivity_error"] = _validate_spatial_files(
-                staging, metadata
-            )
+            metadata["max_saved_additivity_error"] = _validate_spatial_files(staging, metadata)
             rows = [summaries[0].result(engine, city_id, city_id, "city_domain", area)]
             rows.extend(
-                summary.result(
-                    engine, spec["city_id"], spec["zone_id"], spec["kind"], area
-                )
-                for summary, (spec, _) in zip(summaries[1:], zone_specs)
+                summary.result(engine, spec["city_id"], spec["zone_id"], spec["kind"], area)
+                for summary, (spec, _) in zip(summaries[1:], zone_specs, strict=False)
             )
             _json(staging / "zone-summaries.json", rows)
             _publish(staging, output, metadata, "spatial")
@@ -1013,7 +919,7 @@ def aggregate_zones(directory, zones, zones_crs, *, city_id):
             arrays = [s.read(1, window=window, masked=True) for s in sources]
             valid = ~np.ma.getmaskarray(arrays[0])
             phi = np.column_stack([a.data[valid] for a in arrays[:-2]])
-            for summary, (_, geometry) in zip(summaries, specs):
+            for summary, (_, geometry) in zip(summaries, specs, strict=False):
                 selected = (
                     np.zeros(valid.shape, dtype=bool)
                     if geometry.is_empty
@@ -1050,9 +956,7 @@ def aggregate_zones(directory, zones, zones_crs, *, city_id):
 
     context = SimpleNamespace(
         model_id=metadata["model_id"],
-        model=SimpleNamespace(
-            features=[SimpleNamespace(**f) for f in metadata["feature_schema"]]
-        ),
+        model=SimpleNamespace(features=[SimpleNamespace(**f) for f in metadata["feature_schema"]]),
         provenance=artifact_provenance,
     )
 
@@ -1064,7 +968,7 @@ def aggregate_zones(directory, zones, zones_crs, *, city_id):
             spec["kind"],
             metadata["grid"]["pixel_area_m2"],
         )
-        for summary, (spec, _) in zip(summaries, specs)
+        for summary, (spec, _) in zip(summaries, specs, strict=False)
     ]
 
 
@@ -1097,9 +1001,7 @@ def run_from_config(config_path):
         if raw.get("background_rasters")
         else None
     )
-    engine = RFExplainer(
-        path(raw["model_directory"]), SHAPConfig(**raw["shap"]), background
-    )
+    engine = RFExplainer(path(raw["model_directory"]), SHAPConfig(**raw["shap"]), background)
     return explain_rasters(
         engine,
         {k: path(v) for k, v in raw["rasters"].items()},

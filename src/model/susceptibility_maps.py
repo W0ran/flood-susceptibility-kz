@@ -19,7 +19,6 @@ import yaml
 from rasterio.enums import Resampling
 from rasterio.shutil import copy as copy_raster
 from rasterio.windows import Window
-
 from src.model.baselines import COGConfig, SpatialSplit, validate_split
 from src.model.random_forest import grid_sha256, load_model
 from src.model.shap_explainability import (
@@ -38,16 +37,12 @@ INTERVAL_RULE = "[0,b1], (b1,b2], (b2,b3], (b3,b4], (b4,1]"
 
 def _digest(value):
     return hashlib.sha256(
-        json.dumps(
-            value, sort_keys=True, separators=(",", ":"), allow_nan=False
-        ).encode()
+        json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
     ).hexdigest()
 
 
 def _json(path, value):
-    Path(path).write_text(
-        json.dumps(value, indent=2, allow_nan=False), encoding="utf-8"
-    )
+    Path(path).write_text(json.dumps(value, indent=2, allow_nan=False), encoding="utf-8")
 
 
 def _bounds(boundaries):
@@ -60,9 +55,7 @@ def _bounds(boundaries):
         or result[-1] != 1
         or not (np.diff(result) > 0).all()
     ):
-        raise ValueError(
-            "Five classes require six strictly increasing boundaries from 0 to 1"
-        )
+        raise ValueError("Five classes require six strictly increasing boundaries from 0 to 1")
     return result.astype(float)
 
 
@@ -100,9 +93,7 @@ def fit_jenks(values, *, max_unique, eligible=None, nodata=None):
     unique, counts = np.unique(values, return_counts=True)
     u = len(unique)
     if u < 5:
-        raise ValueError(
-            f"Five Jenks classes require at least five unique scores; got {u}"
-        )
+        raise ValueError(f"Five Jenks classes require at least five unique scores; got {u}")
     if type(max_unique) is not int or max_unique < 5 or u > max_unique:
         raise ValueError(
             "Exact Jenks unique-value resource limit exceeded; no approximation returned"
@@ -188,9 +179,7 @@ def _classification(result, domain, seed):
 
 def _validate_classification(record):
     content = {k: v for k, v in record.items() if k != "classification_id"}
-    if record.get("format_version") != 1 or record.get("classification_id") != _digest(
-        content
-    ):
+    if record.get("format_version") != 1 or record.get("classification_id") != _digest(content):
         raise ValueError("Classification checksum/version mismatch")
     _bounds(record["boundaries"])
     if (
@@ -230,10 +219,7 @@ class MapContext:
     grid_id: str
 
     def __post_init__(self):
-        if any(
-            not isinstance(value, str) or not value.strip()
-            for value in asdict(self).values()
-        ):
+        if any(not isinstance(value, str) or not value.strip() for value in asdict(self).values()):
             raise ValueError("Supply canonical city_id, run_id and pipeline grid_id")
         if self.city_id.strip().casefold() == "astana":
             raise ValueError("Astana is excluded from current project scope")
@@ -255,9 +241,7 @@ class MapConfig:
 
     def __post_init__(self):
         if self.fitting_domain not in {"training_eligible_points", "fixed_breaks"}:
-            raise ValueError(
-                "Select training_eligible_points or fixed_breaks explicitly"
-            )
+            raise ValueError("Select training_eligible_points or fixed_breaks explicitly")
         if type(self.seed) is not int or not 0 <= self.seed < 2**32:
             raise ValueError("Supply fixed integer seed")
         if (
@@ -266,14 +250,8 @@ class MapConfig:
             or type(self.window_size) is not int
             or self.window_size < 1
         ):
-            raise ValueError(
-                "Supply positive window and exact unique-value budget >= 5"
-            )
-        if (
-            type(self.blocksize) is not int
-            or self.blocksize < 128
-            or self.blocksize % 16
-        ):
+            raise ValueError("Supply positive window and exact unique-value budget >= 5")
+        if type(self.blocksize) is not int or self.blocksize < 128 or self.blocksize % 16:
             raise ValueError("COG blocksize must be a multiple of 16 and >= 128")
         if self.compression not in {
             "DEFLATE",
@@ -287,12 +265,9 @@ class MapConfig:
         ):
             raise ValueError("Supply five configurable #RRGGBB colours")
         if self.allow_cross_model_fixed and (
-            not isinstance(self.approval_reference, str)
-            or not self.approval_reference.strip()
+            not isinstance(self.approval_reference, str) or not self.approval_reference.strip()
         ):
-            raise ValueError(
-                "Cross-model fixed breaks require an explicit approval reference"
-            )
+            raise ValueError("Cross-model fixed breaks require an explicit approval reference")
 
 
 def _verify(directory, kind):
@@ -334,8 +309,7 @@ def _grid_metadata(source):
         "bounds": list(source.bounds),
         "resolution": list(source.res),
         "pixel_area_m2": abs(
-            source.transform.a * source.transform.e
-            - source.transform.b * source.transform.d
+            source.transform.a * source.transform.e - source.transform.b * source.transform.d
         ),
     }
 
@@ -343,9 +317,7 @@ def _grid_metadata(source):
 def _check_grid(source, expected):
     for key in ("crs", "transform", "shape"):
         if _grid_metadata(source)[key] != expected[key]:
-            raise ValueError(
-                f"Grid differs from expected pipeline/training grid: {key}"
-            )
+            raise ValueError(f"Grid differs from expected pipeline/training grid: {key}")
 
 
 def _cog(source, destination, config, categorical):
@@ -379,9 +351,7 @@ def _check_cog(path, config, categorical):
         overviews = source.overviews(1)
         if max(source.shape) > config.blocksize and not overviews:
             raise ValueError("COG is missing required overviews")
-        if source.tags().get("overview_resampling") != (
-            "NEAREST" if categorical else "AVERAGE"
-        ):
+        if source.tags().get("overview_resampling") != ("NEAREST" if categorical else "AVERAGE"):
             raise ValueError("Unexpected overview resampling contract")
         if source.count != 1:
             raise ValueError("Expected single-band COG")
@@ -413,19 +383,12 @@ def _check_cog(path, config, categorical):
                             raise ValueError("COG overview dimensions mismatch")
                         for window in _windows(actual, config.blocksize):
                             values = actual.read(1, window=window)
-                            if not np.array_equal(
-                                values, rebuilt.read(1, window=window)
-                            ):
+                            if not np.array_equal(values, rebuilt.read(1, window=window)):
                                 raise ValueError(
                                     "COG overview pixels/content differ from required resampling"
                                 )
-                            if (
-                                categorical
-                                and not np.isin(values, (0, 1, 2, 3, 4, 5, 255)).all()
-                            ):
-                                raise ValueError(
-                                    "Categorical overview contains invalid IDs"
-                                )
+                            if categorical and not np.isin(values, (0, 1, 2, 3, 4, 5, 255)).all():
+                                raise ValueError("Categorical overview contains invalid IDs")
         return {
             "layout": "COG",
             "tiled": True,
@@ -486,13 +449,7 @@ def _stage_score(
                 if eligible.any():
                     maximum_cast_error = max(
                         maximum_cast_error,
-                        float(
-                            np.max(
-                                np.abs(
-                                    encoded[eligible].astype(float) - values[eligible]
-                                )
-                            )
-                        ),
+                        float(np.max(np.abs(encoded[eligible].astype(float) - values[eligible]))),
                     )
                 target.write(encoded, 1, window=window)
                 valid_target.write(eligible.astype("uint8"), 1, window=window)
@@ -504,12 +461,8 @@ def _stage_score(
 
 def _training_classification(model, encoded_score, encoded_mask, config, source_hashes):
     records = model.metadata["split"]
-    train = np.array(
-        [i for i, r in enumerate(records) if r["split"] == "train"], dtype=int
-    )
-    test = np.array(
-        [i for i, r in enumerate(records) if r["split"] == "test"], dtype=int
-    )
+    train = np.array([i for i, r in enumerate(records) if r["split"] == "train"], dtype=int)
+    test = np.array([i for i, r in enumerate(records) if r["split"] == "test"], dtype=int)
     validate_split(
         SpatialSplit(train, test),
         np.array([r["block_id"] for r in records]),
@@ -545,7 +498,8 @@ def _training_classification(model, encoded_score, encoded_mask, config, source_
         "training_ids": used,
         "excluded_training_ids": excluded,
         "unique_training_pixels": len(pixels),
-        "pixel_weighting": "one per eligible occupied training cell; duplicate IDs in a cell deduplicated",
+        "pixel_weighting": "one per eligible occupied training cell; "
+        "duplicate IDs in a cell deduplicated",
         "fit_scores_sha256": _digest(values),
         "source_raster_hashes": source_hashes,
         "encoded_score_dtype": config.score_dtype,
@@ -584,19 +538,14 @@ def _source(bundle, model):
         else "real_inputs_as_declared"
     )
     if metadata.get("artifact_notice") != notice:
-        raise ValueError(
-            "Score bundle artifact_notice differs from experiment/data_kind"
-        )
+        raise ValueError("Score bundle artifact_notice differs from experiment/data_kind")
     if metadata.get("split_id") != _digest(model.metadata["split"]):
         raise ValueError("Score bundle split_id differs from loaded RF")
     if metadata.get("feature_schema") != json.loads(
         json.dumps([asdict(f) for f in model.features])
     ):
         raise ValueError("Score bundle feature schema/order differs from loaded RF")
-    if (
-        metadata.get("positive_class") != 1
-        or metadata.get("output_space") != "class_1_rf_score"
-    ):
+    if metadata.get("positive_class") != 1 or metadata.get("output_space") != "class_1_rf_score":
         raise ValueError("Score bundle score semantics differ from class-1 RF")
     if any(
         not isinstance(metadata.get(k), str) or not metadata[k].strip()
@@ -607,9 +556,7 @@ def _source(bundle, model):
         )
     with rasterio.open(bundle / "rf_score.tif") as source:
         _check_grid(source, metadata["grid"])
-        geometry_id = grid_sha256(
-            source.crs.to_string(), source.transform, source.shape
-        )
+        geometry_id = grid_sha256(source.crs.to_string(), source.transform, source.shape)
         if metadata.get("grid_sha256") != geometry_id:
             raise ValueError("Source grid_sha256 differs from actual grid geometry")
     return metadata, {
@@ -731,10 +678,7 @@ def _verify_map_files(directory, metadata):
                 raise ValueError("Continuous/classified maps disagree")
             counts += np.bincount(actual.ravel(), minlength=6)[1:6]
     if (
-        legend
-        != _legend(
-            classification, counts, metadata["grid"]["pixel_area_m2"], config.palette
-        )
+        legend != _legend(classification, counts, metadata["grid"]["pixel_area_m2"], config.palette)
         or counts.tolist() != metadata["class_pixel_counts"]
     ):
         raise ValueError("Map legend/statistics mismatch")
@@ -772,9 +716,7 @@ def _preview(directory, metadata, legend):
             max(1, int(source.width * factor)),
             max(1, int(source.height * factor)),
         )
-        values = source.read(
-            1, out_shape=(height, width), resampling=Resampling.nearest
-        )
+        values = source.read(1, out_shape=(height, width), resampling=Resampling.nearest)
     lookup = np.array(
         [(210, 214, 220), *[tuple(bytes.fromhex(row["colour"][1:])) for row in legend]],
         dtype="uint8",
@@ -806,7 +748,8 @@ def _preview(directory, metadata, legend):
         bracket = "[" if row["lower_inclusive"] else "("
         draw.text(
             (700, y - 2),
-            f"{row['class_id']}  {row['name']}  {bracket}{row['lower_bound']:.6g}, {row['upper_bound']:.6g}]",
+            f"{row['class_id']}  {row['name']}  "
+            f"{bracket}{row['lower_bound']:.6g}, {row['upper_bound']:.6g}]",
             font=font,
             fill="black",
         )
@@ -820,7 +763,8 @@ def _preview(directory, metadata, legend):
     draw.text((700, 550), "NoData / excluded", font=font, fill="black")
     draw.text(
         (30, 615),
-        f"Coverage: {metadata['coverage']['valid_fraction']:.2%} | score is uncalibrated; exact boundaries in breaks.json",
+        f"Coverage: {metadata['coverage']['valid_fraction']:.2%} | score is uncalibrated; "
+        "exact boundaries in breaks.json",
         font=font,
         fill="black",
     )
@@ -851,9 +795,7 @@ def build_maps(
     ):
         for key in ("city_id", "grid_id"):
             if model.metadata["training_context"][key] != getattr(context, key):
-                raise ValueError(
-                    f"Jenks training {key} differs from model training context"
-                )
+                raise ValueError(f"Jenks training {key} differs from model training context")
     notice = (
         "SYNTHETIC SOFTWARE TEST"
         if model.metadata["experiment"]["data_kind"] == "synthetic_test"
@@ -900,16 +842,12 @@ def build_maps(
             rasterio.open(payload / "rf_score.tif") as after,
         ):
             for window in _windows(before, config.window_size):
-                if not np.array_equal(
-                    before.read(1, window=window), after.read(1, window=window)
-                ):
+                if not np.array_equal(before.read(1, window=window), after.read(1, window=window)):
                     raise ValueError("COG roundtrip changed continuous scores")
         legend = _legend(classification, counts, grid["pixel_area_m2"], config.palette)
         _json(payload / "breaks.json", classification)
         _json(payload / "legend.json", legend)
-        with (payload / "class-statistics.csv").open(
-            "x", newline="", encoding="utf-8"
-        ) as file:
+        with (payload / "class-statistics.csv").open("x", newline="", encoding="utf-8") as file:
             writer = csv.DictWriter(file, fieldnames=list(legend[0]))
             writer.writeheader()
             writer.writerows(legend)
@@ -935,9 +873,7 @@ def build_maps(
             "config": asdict(config),
             "grid": grid,
             "grid_sha256": source_metadata["grid_sha256"],
-            "source_context": {
-                k: source_metadata[k] for k in ("city_id", "run_id", "grid_id")
-            },
+            "source_context": {k: source_metadata[k] for k in ("city_id", "run_id", "grid_id")},
             "feature_schema": source_metadata["feature_schema"],
             "positive_class": 1,
             "output_space": "class_1_rf_score",
@@ -951,7 +887,8 @@ def build_maps(
                 "classes.tif": "susceptibility_class",
                 "valid.tif": "eligibility",
             },
-            "score_semantics": "uncalibrated class-1 RF sampling score, not future flood probability",
+            "score_semantics": "uncalibrated class-1 RF sampling score, "
+            "not future flood probability",
             "fitting_domain": classification["fitting_domain"],
             "input_provenance": hashes,
             "max_score_cast_error": cast_error,
@@ -988,9 +925,7 @@ def infer_rf_scores(
         else "real_inputs_as_declared"
     )
     with (
-        tempfile.TemporaryDirectory(
-            prefix=".rf-score-", dir=output.parent
-        ) as temporary,
+        tempfile.TemporaryDirectory(prefix=".rf-score-", dir=output.parent) as temporary,
         _open_factors(paths, model.features) as sources,
         rasterio.open(eligible_mask) as mask,
     ):
@@ -1030,9 +965,7 @@ def infer_rf_scores(
                 values = _read_matrix(sources, window)
                 allowed = mask.read(1, window=window, masked=True)
                 if not np.isin(allowed.compressed(), (0, 1)).all():
-                    raise ValueError(
-                        "Eligibility mask must contain 0/1 or masked NoData"
-                    )
+                    raise ValueError("Eligibility mask must contain 0/1 or masked NoData")
                 domain = (~np.ma.getmaskarray(allowed) & (allowed.data == 1)).ravel()
                 finite = np.isfinite(values)
                 if (
@@ -1041,9 +974,7 @@ def infer_rf_scores(
                 ):
                     raise ValueError("Missing predictors under saved error policy")
                 valid = domain & (
-                    finite.any(axis=1)
-                    if model.missing == "impute"
-                    else finite.all(axis=1)
+                    finite.any(axis=1) if model.missing == "impute" else finite.all(axis=1)
                 )
                 encoded = np.full(len(values), -9999.0, dtype=config.score_dtype)
                 if valid.any():
@@ -1058,9 +989,7 @@ def infer_rf_scores(
                     )
                 shape_ = (int(window.height), int(window.width))
                 target.write(encoded.reshape(shape_), 1, window=window)
-                valid_target.write(
-                    valid.astype("uint8").reshape(shape_), 1, window=window
-                )
+                valid_target.write(valid.astype("uint8").reshape(shape_), 1, window=window)
                 count += int(valid.sum())
         if not count:
             raise ValueError("No eligible RF inference cells")
@@ -1086,9 +1015,7 @@ def infer_rf_scores(
             "artifact_notice": notice,
             "experiment": model.metadata["experiment"],
             "cog_checks": checks,
-            "source_files": [
-                {"feature_id": k, "sha256": sha256(p)} for k, p in paths.items()
-            ],
+            "source_files": [{"feature_id": k, "sha256": sha256(p)} for k, p in paths.items()],
             "eligible_mask_sha256": sha256(eligible_mask),
             "config": asdict(config),
         }
@@ -1134,9 +1061,7 @@ def _read_yaml(path):
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Task #82 exact Jenks susceptibility COG maps"
-    )
+    parser = argparse.ArgumentParser(description="Task #82 exact Jenks susceptibility COG maps")
     parser.add_argument("--config", type=Path, required=True)
     args = parser.parse_args()
     try:

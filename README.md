@@ -90,4 +90,19 @@ Current stage: requirements, analysis and design (pre-defense 1, 24 October 2026
 
 ### Setup and testing
 
-No runnable code yet. Setup, run and test instructions will be added here together with the data pipeline (TG-18, TG-19) and CI (TG-17).
+Requirements: Python 3.11+. GDAL comes with the `rasterio` wheels, no separate install is needed.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+pip install -e .                   # makes `python -m pipeline` available
+
+python -m pipeline info --city all # cities, UTM zones and grid sizes
+python -m pytest                   # tests (no internet needed)
+ruff check .                       # lint
+```
+
+Cities and shared settings live in [`config/cities.yaml`](config/cities.yaml). Pipeline steps run per city (`--city petropavl`) or for all cities (`--city all`); see [`src/README.md`](src/README.md).
+
+TG-20 shared-pipeline integration and the Atyrau real pilot are documented in [docs/tg20-pipeline-integration.md](docs/tg20-pipeline-integration.md). The pilot is pending scientific and QGIS acceptance.

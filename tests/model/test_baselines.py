@@ -14,7 +14,6 @@ import rasterio
 import yaml
 from rasterio.crs import CRS
 from rasterio.transform import Affine
-
 from src.model.baselines import (
     SAATY_RI,
     AHPConfig,
@@ -197,8 +196,7 @@ def test_overlay_and_fr_sum_known_values_and_common_mask():
     train = TrainingSamples(np.array([[0, 0], [0, 1]]), np.array([1, 1]))
     mask = first.valid & second.valid
     fitted = {
-        name: fit_frequency_ratio(layer, train, [1, 2], mask)
-        for name, layer in layers.items()
+        name: fit_frequency_ratio(layer, train, [1, 2], mask) for name, layer in layers.items()
     }
     result = sum_frequency_ratios(layers, fitted, -9999)
     # a: FR(1)=1.5, FR(2)=0.75; b: FR(1)=1.5, FR(2)=0.75.
@@ -266,9 +264,7 @@ def test_models_share_split_and_heldout_labels_cannot_change_fr():
     assert result.metrics["ahp"]["auc"] == result.metrics["fr"]["auc"] == 1
     labels = samples.labels.copy()
     labels[split.test_indices] = 1 - labels[split.test_indices]
-    changed = run_baselines(
-        layers, replace(samples, labels=labels), config, split=split
-    )
+    changed = run_baselines(layers, replace(samples, labels=labels), config, split=split)
     assert result.frequency_ratios == changed.frequency_ratios
     np.testing.assert_array_equal(result.fr_index.data, changed.fr_index.data)
     np.testing.assert_array_equal(result.ahp_index.data, changed.ahp_index.data)
@@ -289,18 +285,14 @@ def test_run_rejects_inconsistent_matrix_and_nodata_samples():
     specs["c"] = specs["a"]
     cyclic = np.array([[1, 9, 1 / 9], [1 / 9, 1, 9], [9, 1 / 9, 1]])
     with pytest.raises(ValueError, match="inconsistent"):
-        run_baselines(
-            layers, samples, replace(config, factors=specs, pairwise_matrix=cyclic)
-        )
+        run_baselines(layers, samples, replace(config, factors=specs, pairwise_matrix=cyclic))
 
 
 def test_quantiles_known_five_classes():
     layer = raster(np.arange(1, 11).reshape(2, 5))
     result = quantile_classify(layer)
     np.testing.assert_allclose(result.boundaries, [2.8, 4.6, 6.4, 8.2])
-    np.testing.assert_array_equal(
-        result.raster.data, [[1, 1, 2, 2, 3], [3, 4, 4, 5, 5]]
-    )
+    np.testing.assert_array_equal(result.raster.data, [[1, 1, 2, 2, 3], [3, 4, 4, 5, 5]])
     assert result.effective_classes == 5
 
 
@@ -345,9 +337,7 @@ def test_auc_and_high_flood_share_known_answers():
     assert flood_high_class_share(classes, flood) == pytest.approx(2 / 3)
 
 
-@pytest.mark.parametrize(
-    "dtype,nodata", [("float32", -9999), ("float64", np.nan), ("uint8", 255)]
-)
+@pytest.mark.parametrize("dtype,nodata", [("float32", -9999), ("float64", np.nan), ("uint8", 255)])
 def test_cog_roundtrip_layout_and_georeferencing(tmp_path, dtype, nodata):
     data = np.arange(64 * 64).reshape(64, 64) % 200
     layer = raster(data.astype(dtype), mask=np.eye(64, dtype=bool), nodata=nodata)
@@ -391,15 +381,13 @@ def test_yaml_runner_on_synthetic_files_only(tmp_path, index_nodata):
         writer = csv.writer(file)
         writer.writerow(("x", "y", "label", "block_id"))
         for pixel, label, block in zip(
-            samples.pixels, samples.labels, samples.block_ids
+            samples.pixels, samples.labels, samples.block_ids, strict=False
         ):
             x, y = rasterio.transform.xy(layers["a"].transform, *pixel)
             writer.writerow((x, y, label, block))
     raw = {
         "index_nodata": index_nodata,
-        "factors": {
-            "synthetic": {"path": "factor.tif", "classes": [1, 2], "scores": [1, 5]}
-        },
+        "factors": {"synthetic": {"path": "factor.tif", "classes": [1, 2], "scores": [1, 5]}},
         "pairwise_matrix": [[1]],
         "split": {"test_fraction": 0.3, "seed": 17},
         "inventory": {
@@ -490,9 +478,7 @@ def test_empty_template_fails_before_writing_outputs(tmp_path):
 
 def test_cog_rejects_lossy_compression(tmp_path):
     with pytest.raises(ValueError, match="lossless"):
-        export_cog(
-            tmp_path / "lossy.tif", raster([[1, 2]]), COGConfig(compression="JPEG")
-        )
+        export_cog(tmp_path / "lossy.tif", raster([[1, 2]]), COGConfig(compression="JPEG"))
 
 
 @pytest.mark.parametrize("sizes", [(70, 10, 10, 10), (4, 6, 8, 10), (2, 2, 2)])
@@ -502,15 +488,14 @@ def test_split_finds_global_best_point_fraction(sizes):
     split = spatial_block_split(blocks, labels, SplitConfig(seed=123))
     possible_errors = [
         abs(
-            sum(size for size, selected in zip(sizes, choice) if selected) / sum(sizes)
+            sum(size for size, selected in zip(sizes, choice, strict=False) if selected)
+            / sum(sizes)
             - 0.3
         )
         for choice in itertools.product((False, True), repeat=len(sizes))
         if any(choice) and not all(choice)
     ]
-    assert abs(len(split.test_indices) / len(labels) - 0.3) == pytest.approx(
-        min(possible_errors)
-    )
+    assert abs(len(split.test_indices) / len(labels) - 0.3) == pytest.approx(min(possible_errors))
     assert not set(blocks[split.train_indices]) & set(blocks[split.test_indices])
     assert set(labels[split.train_indices]) == set(labels[split.test_indices]) == {0, 1}
     if sizes == (70, 10, 10, 10):
@@ -532,9 +517,7 @@ def test_split_preserves_single_class_blocks_and_both_cohorts():
     labels = np.array([0, 0, 1, 1, 0, 0, 1, 1])
     split = spatial_block_split(blocks, labels)
     validate_split(split, blocks, labels)
-    assert (
-        len(split.test_indices) == 4
-    )  # 30% is impossible with these block constraints.
+    assert len(split.test_indices) == 4  # 30% is impossible with these block constraints.
 
 
 def test_flood_area_metrics_keep_uncovered_reference_in_denominator():
@@ -586,9 +569,7 @@ def test_quantile_interval_json_exactly_restores_classes(values):
     source = raster([values + [-9999]])
     original = source.data.copy()
     result = quantile_classify(source)
-    table = json.loads(
-        json.dumps([asdict(row) for row in result.intervals], allow_nan=False)
-    )
+    table = json.loads(json.dumps([asdict(row) for row in result.intervals], allow_nan=False))
     restored = apply_quantile_intervals(source, table)
     np.testing.assert_array_equal(restored.data, result.raster.data)
     np.testing.assert_array_equal(restored.data.mask, result.raster.data.mask)
@@ -692,9 +673,7 @@ def _parallel_cog_worker(destination, marker, barrier, first_written, queue):
     except (OSError, RuntimeError, ValueError) as error:
         queue.put(("error", marker, repr(error)))
         return
-    queue.put(
-        (status, marker, hashlib.sha256(Path(destination).read_bytes()).hexdigest())
-    )
+    queue.put((status, marker, hashlib.sha256(Path(destination).read_bytes()).hexdigest()))
 
 
 def test_cog_two_processes_publish_once_without_overwrite(tmp_path):

@@ -14,7 +14,6 @@ import yaml
 from rasterio.crs import CRS
 from rasterio.transform import Affine
 from sklearn.impute import SimpleImputer
-
 from src.model.baselines import (
     BaselineConfig,
     FactorConfig,
@@ -141,9 +140,7 @@ def test_holdout_cannot_influence_preprocessing_hpo_or_fit(inputs, monkeypatch):
         experiment=EXPERIMENT,
     )
     assert seen and all(np.nanmax(v) < 1e9 for v in seen)
-    expected_sizes = [len(a) for a, _ in original.folds] * 4 + [
-        len(split.train_indices)
-    ] * 2
+    expected_sizes = [len(a) for a, _ in original.folds] * 4 + [len(split.train_indices)] * 2
     assert sorted(len(v) for v in seen) == sorted(expected_sizes)
     for i in range(2):
         imputer = (
@@ -151,15 +148,11 @@ def test_holdout_cannot_influence_preprocessing_hpo_or_fit(inputs, monkeypatch):
             .named_transformers_[f"feature_{i}"]
             .named_steps["imputer"]
         )
-        assert imputer.statistics_[0] == pytest.approx(
-            np.nanmedian(matrix[split.train_indices, i])
-        )
+        assert imputer.statistics_[0] == pytest.approx(np.nanmedian(matrix[split.train_indices, i]))
     np.testing.assert_array_equal(
         original.model.score(columns(data)), changed.model.score(columns(data))
     )
-    assert (
-        original.model.metadata["best_params"] == changed.model.metadata["best_params"]
-    )
+    assert original.model.metadata["best_params"] == changed.model.metadata["best_params"]
     assert original.model.metadata["cv_results"] == changed.model.metadata["cv_results"]
     np.testing.assert_array_equal(split.test_indices, changed.split.test_indices)
 
@@ -180,9 +173,7 @@ def test_unknown_nodata_outside_and_missing_exclusions(inputs):
     xs = np.array(kwargs["xs"])
     xs[3] = 0
     layers = dict(kwargs["layers"])
-    layers["test_signal"] = replace(
-        layers["test_signal"], data=layers["test_signal"].data.copy()
-    )
+    layers["test_signal"] = replace(layers["test_signal"], data=layers["test_signal"].data.copy())
     layers["test_signal"].data[1, 0] = -9999
     layers["test_signal"].data[1, 1] = np.ma.masked
     data = prepare_samples(
@@ -248,9 +239,7 @@ def test_feature_schema_and_nonnumeric_inputs(inputs):
     with pytest.raises(ValueError, match="unique"):
         feature_matrix({"a": [1.0]}, (Feature("a", "m"), Feature("a", "m")))
     with pytest.raises(ValueError):
-        prepare_samples(
-            **{**kwargs, "layers": dict(reversed(list(kwargs["layers"].items())))}
-        )
+        prepare_samples(**{**kwargs, "layers": dict(reversed(list(kwargs["layers"].items())))})
 
 
 def test_categorical_features_and_shap_handoff(inputs):
@@ -294,16 +283,12 @@ def test_insufficient_groups_single_class_and_cv_failure(inputs):
     )
     split = SpatialSplit(np.arange(24), np.arange(24, 48))
     with pytest.raises(ValueError, match="both classes"):
-        train_random_forest(
-            impossible, replace(config, cv_splits=2), split, experiment=EXPERIMENT
-        )
+        train_random_forest(impossible, replace(config, cv_splits=2), split, experiment=EXPERIMENT)
     values = data.values.copy()
     split = freeze_split(data, config)
     values[split.train_indices, 0] = np.nan
     with pytest.raises(ValueError, match="entirely missing"):
-        train_random_forest(
-            replace(data, values=values), config, split, experiment=EXPERIMENT
-        )
+        train_random_forest(replace(data, values=values), config, split, experiment=EXPERIMENT)
 
 
 def test_split_overlap_and_shared_baseline_contract(inputs, tmp_path):
@@ -324,9 +309,7 @@ def test_split_overlap_and_shared_baseline_contract(inputs, tmp_path):
         coordinates=data.coordinates[::-1],
     )
     mapped = load_split(tmp_path / "split.csv", reordered)
-    assert set(reordered.ids[mapped.test_indices]) == set(
-        data.ids[result.split.test_indices]
-    )
+    assert set(reordered.ids[mapped.test_indices]) == set(data.ids[result.split.test_indices])
     with pytest.raises(FileExistsError):
         save_split(tmp_path / "split.csv", data, result.split)
     with pytest.raises(ValueError, match="cohort"):
@@ -347,16 +330,12 @@ def test_split_overlap_and_shared_baseline_contract(inputs, tmp_path):
     )
     assert baseline.split is result.split
     with pytest.raises(ValueError, match="overlap"):
-        freeze_split(
-            data, config, SpatialSplit(np.arange(0, 48, 2), np.arange(1, 48, 2))
-        )
+        freeze_split(data, config, SpatialSplit(np.arange(0, 48, 2), np.arange(1, 48, 2)))
 
 
 def test_blocks_coordinates_ids_and_cell_conflicts(inputs):
     kwargs, _ = inputs
-    groups = spatial_groups(
-        [0, 99, 100, -1], [0, 99, 0, 0], "EPSG:32642", 100, [0, 0], "test"
-    )
+    groups = spatial_groups([0, 99, 100, -1], [0, 99, 0, 0], "EPSG:32642", 100, [0, 0], "test")
     assert groups.tolist() == ["test:0:0", "test:0:0", "test:1:0", "test:-1:0"]
     generated = prepare_samples(
         **{**kwargs, "groups": None},
@@ -404,12 +383,8 @@ def test_model_roundtrip_metadata_and_corruption(inputs, tmp_path):
     model = train_random_forest(data, config, experiment=EXPERIMENT).model
     save_model(model, tmp_path / "model")
     restored = load_model(tmp_path / "model")
-    np.testing.assert_array_equal(
-        model.score(columns(data)), restored.score(columns(data))
-    )
-    np.testing.assert_array_equal(
-        model.predict(columns(data)), restored.predict(columns(data))
-    )
+    np.testing.assert_array_equal(model.score(columns(data)), restored.score(columns(data)))
+    np.testing.assert_array_equal(model.predict(columns(data)), restored.predict(columns(data)))
     meta_path = tmp_path / "model/metadata.json"
     metadata = json.loads(meta_path.read_text(encoding="utf-8"))
     assert metadata["feature_schema"][0]["name"] == "test_signal"
@@ -496,13 +471,13 @@ def write_synthetic_config(directory, kwargs, config):
                 kwargs["xs"],
                 kwargs["ys"],
                 kwargs["groups"],
+                strict=False,
             )
         )
     raw = {
         "experiment": EXPERIMENT,
         "features": [
-            {"name": f.name, "unit": f.unit, "path": f"{f.name}.tif"}
-            for f in kwargs["features"]
+            {"name": f.name, "unit": f.unit, "path": f"{f.name}.tif"} for f in kwargs["features"]
         ],
         "training": {
             "seed": config.seed,
@@ -525,9 +500,7 @@ def write_synthetic_config(directory, kwargs, config):
         },
         "output_directory": "artifacts",
     }
-    (directory / "config.yaml").write_text(
-        yaml.safe_dump(raw, sort_keys=False), encoding="utf-8"
-    )
+    (directory / "config.yaml").write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
     return directory / "config.yaml"
 
 
@@ -584,9 +557,7 @@ def test_dataset_api_cannot_bypass_cell_group_validation(inputs):
         freeze_split(replace(data, pixels=pixels, coordinates=coordinates), config)
 
 
-@pytest.mark.parametrize(
-    "missing", ["split.csv", "cohort.csv", "manifest.json", "COMPLETE.json"]
-)
+@pytest.mark.parametrize("missing", ["split.csv", "cohort.csv", "manifest.json", "COMPLETE.json"])
 def test_training_bundle_requires_every_export(inputs, tmp_path, missing):
     kwargs, config = inputs
     run_from_config(write_synthetic_config(tmp_path, kwargs, config))
@@ -622,9 +593,7 @@ def test_export_cannot_disagree_with_embedded_cohort(inputs, tmp_path, export):
 
 def test_standalone_and_legacy_are_not_full_training_bundles(inputs, tmp_path):
     kwargs, config = inputs
-    model = train_random_forest(
-        prepare_samples(**kwargs), config, experiment=EXPERIMENT
-    ).model
+    model = train_random_forest(prepare_samples(**kwargs), config, experiment=EXPERIMENT).model
     save_model(model, tmp_path / "standalone")
     assert load_model(tmp_path / "standalone")
     with pytest.raises(ValueError, match="standalone/legacy"):

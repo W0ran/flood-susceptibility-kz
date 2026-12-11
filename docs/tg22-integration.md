@@ -38,10 +38,16 @@ and shared city/grid registry; keep ordered factor paths identical to the schema
 ```python
 from src.model.susceptibility_maps import infer_rf_scores, build_maps, verify_maps
 
-infer_rf_scores(model_dir, ordered_factor_paths, eligible_mask,
-                new_score_dir, config, score_context, expected_grid=target_grid)
-build_maps(model_dir, new_score_dir, new_maps_dir, config, map_context,
-           expected_grid=target_grid)
+infer_rf_scores(
+    model_dir,
+    ordered_factor_paths,
+    eligible_mask,
+    new_score_dir,
+    config,
+    score_context,
+    expected_grid=target_grid,
+)
+build_maps(model_dir, new_score_dir, new_maps_dir, config, map_context, expected_grid=target_grid)
 checked = verify_maps(new_maps_dir)
 # fixed_breaks=reviewed_breaks_path is required when config uses fixed_breaks.
 ```

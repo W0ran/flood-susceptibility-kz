@@ -140,8 +140,9 @@ python -m src.model.susceptibility_maps --config path/to/maps.yaml
 from src.model.susceptibility_maps import build_maps, infer_rf_scores, verify_maps
 
 # config/context are explicit MapConfig/MapContext instances.
-infer_rf_scores(model_directory, ordered_factor_paths, eligible_mask,
-                new_score_directory, config, context)
+infer_rf_scores(
+    model_directory, ordered_factor_paths, eligible_mask, new_score_directory, config, context
+)
 build_maps(model_directory, new_score_directory, new_map_directory, config, context)
 checked = verify_maps(new_map_directory)
 ```

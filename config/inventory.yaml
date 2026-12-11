@@ -1,0 +1,17 @@
+# Detector defaults from the existing TG-20 implementation. No calibration to sample counts.
+defaults:
+  method: s1
+  target_per_class: 200
+  minimum_distance_m: 120
+  block_size_m: 1000
+  seed: 42
+  change_threshold_db: 3.0
+  water_threshold_db: -18.0
+cities:
+  atyrau:
+    allowed_tracks:
+      - [ASCENDING, 57]
+      - [ASCENDING, 130]
+      - [DESCENDING, 108]
+# Optical reference groups must be explicitly approved before an s2 run.
+# Each group is a list of [start, exclusive_end] intervals; groups are combined by AND.
