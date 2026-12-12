@@ -1,0 +1,37 @@
+digraph G {
+  graph [fontname="DejaVu Sans", fontsize=11, rankdir=LR, compound=true, nodesep=0.25, ranksep=0.5, dpi=200];
+  node [fontname="DejaVu Sans", fontsize=9.5, shape=box, style="rounded,filled", fillcolor="#ebf4ff", color="#2b6cb0"];
+  edge [fontname="DejaVu Sans", fontsize=8.5, color="#4a5568"];
+
+  subgraph cluster_src { label="External open data"; style="rounded,dashed"; color="#a0aec0";
+    ext [label="Copernicus DEM · ESA WorldCover\nSoilGrids · TerraClimate · OSM\nSentinel-1/2 (Planetary Computer)\nCopernicus GFM", fillcolor="#f7fafc", color="#718096"]; }
+
+  subgraph cluster_proc { label="Processing — offline Python package  src/pipeline, src/model"; style="rounded"; color="#2b6cb0";
+    cfg  [label="config + grid + aoi\n(cities.yaml, 30 m UTM grid,\nanalysis / processing areas)"];
+    ing  [label="download + align\n(window reads, retries,\nprovenance, catalog)"];
+    lab  [label="labels\nflood_inventory, labels_gfm,\nlabels_s2 (0 / 1 / 255)"];
+    fac  [label="factors\nslope, TWI, HAND, distance,\ndensity, land cover, soil, VIF"];
+    base [label="baselines\nAHP, Frequency Ratio"];
+    rf   [label="random_forest\nspatial hold-out + CV"];
+    shp  [label="shap_explainability\nper-cell contributions"];
+    map  [label="susceptibility_maps\n5 classes, COG"];
+  }
+
+  subgraph cluster_data { label="Data layer"; style="rounded"; color="#2f855a";
+    files [label="Files (outside Git)\ndata/raw · interim · processed\nCOG rasters, metadata JSON", shape=cylinder, fillcolor="#f0fff4", color="#2f855a"];
+    pg    [label="PostgreSQL + PostGIS  src/storage\ncities, boundaries, runs, models,\nclass_statistics, shap_summaries,\nshap_contributions (13 tables)", shape=cylinder, fillcolor="#f0fff4", color="#2f855a"];
+  }
+
+  subgraph cluster_api { label="Service (planned, TG-25/26)"; style="rounded,dashed"; color="#a0aec0";
+    rest  [label="REST API — FastAPI\n/map · /explain · /compare · /export\nOpenAPI schema", style="rounded,dashed,filled", fillcolor="#fffaf0", color="#c05621"];
+    tiles [label="Tile server\nXYZ tiles from COG", style="rounded,dashed,filled", fillcolor="#fffaf0", color="#c05621"];
+  }
+  web [label="Web client (planned, TG-28–34)\nReact + Leaflet · kk / ru / en", style="rounded,dashed,filled", fillcolor="#fffaf0", color="#c05621"];
+
+  ext -> ing; cfg -> ing; ing -> files [label="aligned layers"];
+  files -> fac; files -> lab; fac -> base; fac -> rf; lab -> base; lab -> rf;
+  rf -> shp; rf -> map; base -> map;
+  map -> files [label="COG maps"]; shp -> pg [label="ingest"]; map -> pg [label="ingest, zonal stats"];
+  rest -> pg [label="SQL (read)"]; tiles -> files [label="read COG"];
+  web -> rest [label="JSON / HTTPS"]; web -> tiles [label="tiles"];
+}
