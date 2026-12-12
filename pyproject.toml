@@ -1,0 +1,25 @@
+[project]
+name = "flood-susceptibility-kz"
+version = "0.1.0"
+description = "GIS model of flood susceptibility for cities of Kazakhstan (diploma project, AITU)"
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+markers = [
+    "network: needs internet access (skipped in CI)",
+    "data: checks the real downloaded and processed data in data/ (run locally)",
+]
+addopts = "-m 'not network and not data'"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]

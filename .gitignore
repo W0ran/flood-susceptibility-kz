@@ -12,8 +12,9 @@ venv/
 node_modules/
 dist/
 
-# Data 
+# Data
 data/raw/
+data/interim/
 data/processed/
 *.tif
 *.tiff
@@ -28,3 +29,11 @@ Thumbs.db
 # Secrets
 *.key
 secrets.*
+
+# Local authentication material (never part of integration commits)
+.config/earthengine/
+credentials.json
+token.json
+*.pem
+*.p12
+*.pfx

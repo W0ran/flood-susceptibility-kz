@@ -1,32 +1,44 @@
-%% Component diagram (first draft) — Flood Susceptibility System
-%% Source of truth for slide 16.
-%% Processing runs offline as a Python pipeline and writes results to the data layer; the API only reads.
-flowchart TB
-    subgraph Presentation
-        WEB["Web client<br/>(React + Leaflet)"]
+%% Component diagram (TG-95, Dec 2026). Rendered export: exports/component.png (from component.dot).
+%% Solid = implemented, dashed = planned.
+flowchart LR
+    EXT["External open data<br/>Copernicus DEM · WorldCover · SoilGrids · TerraClimate · OSM<br/>Sentinel-1/2 (Planetary Computer) · Copernicus GFM"]
+
+    subgraph Processing["Processing — offline Python package (src/pipeline, src/model)"]
+        CFG["config + grid + aoi<br/>cities.yaml, 30 m UTM grid"]
+        ING["download + align<br/>window reads, retries, provenance, catalog"]
+        LAB["labels<br/>flood_inventory · labels_gfm · labels_s2"]
+        FAC["factors<br/>slope, TWI, HAND, distance, density, VIF"]
+        BASE["baselines<br/>AHP, Frequency Ratio"]
+        RF["random_forest<br/>spatial hold-out + CV"]
+        SHAP["shap_explainability"]
+        MAP["susceptibility_maps<br/>5 classes, COG"]
     end
 
-    subgraph API
-        REST["REST API (FastAPI)<br/>map · explain · compare · export"]
-        TILES["Tile server<br/>(XYZ from COG)"]
+    subgraph Data["Data layer"]
+        FILES[("Files outside Git<br/>raw · interim · processed, COG")]
+        PG[("PostgreSQL + PostGIS (src/storage)<br/>13 tables: runs, models, class_statistics,<br/>shap_summaries, shap_contributions …")]
     end
 
-    subgraph Processing["Processing (offline Python pipeline)"]
-        ING["Data ingestion<br/>(DEM, Sentinel-1, OSM)"]
-        FAC["Factor builder<br/>(slope, TWI, distances)"]
-        MOD["Model + SHAP<br/>(RF, AHP, FR)"]
+    subgraph Service["Service (planned TG-25/26)"]
+        REST["REST API — FastAPI<br/>/map /explain /compare /export"]
+        TILES["Tile server<br/>XYZ from COG"]
     end
+    WEB["Web client (planned TG-28–34)<br/>React + Leaflet · kk/ru/en"]
 
-    subgraph Data
-        PG[("PostGIS: districts, results, SHAP")]
-        COG[("COG rasters: factors, maps")]
-    end
-
-    WEB -- JSON / HTTPS --> REST
+    EXT --> ING
+    CFG --> ING --> FILES
+    FILES --> FAC & LAB
+    FAC --> BASE & RF
+    LAB --> BASE & RF
+    RF --> SHAP & MAP
+    BASE --> MAP
+    MAP --> FILES
+    SHAP --> PG
+    MAP --> PG
+    REST --> PG
+    TILES --> FILES
+    WEB -- JSON/HTTPS --> REST
     WEB -- tiles --> TILES
-    ING --> FAC --> MOD
-    MOD -- writes --> PG
-    MOD -- writes --> COG
-    FAC -- writes --> COG
-    REST -- reads --> PG
-    TILES -- reads --> COG
+
+    classDef planned stroke-dasharray: 5 5,fill:#fffaf0,stroke:#c05621
+    class REST,TILES,WEB planned

@@ -1,0 +1,3 @@
+# Deprecated compatibility pointer, not a second source of city/AOI values.
+# All cities, aliases and temporal windows are defined in config/cities.yaml.
+config: ../../config/cities.yaml
