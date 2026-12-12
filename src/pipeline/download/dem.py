@@ -13,6 +13,8 @@ from pathlib import Path
 
 from pipeline.publish import is_valid_raster, temp_path
 
+VERSION = "Copernicus DEM GLO-30 Public (2021 release), AWS bucket copernicus-dem-30m"
+
 
 def fetch(bbox, out_dir: Path, tiles_dir: Path, *, force: bool = False) -> Path:
     out = out_dir / "dem.tif"

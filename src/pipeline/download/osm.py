@@ -31,6 +31,7 @@ OVERPASS_URLS = (
 )
 WATERWAYS = ("river", "stream", "canal", "drain", "ditch")
 LAYERS = ("rivers", "water", "buildings")
+VERSION = "OpenStreetMap via Overpass API (snapshot at download time)"
 TILE_DEG = 0.25  # Overpass query tile size
 PAUSE_S = 30.0  # pause before the next round of mirrors, times the round number
 

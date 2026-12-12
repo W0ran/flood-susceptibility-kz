@@ -16,6 +16,7 @@ from pipeline.publish import is_valid_raster
 
 BASE_URL = "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map"
 NODATA = 0
+VERSION = "ESA WorldCover 10 m 2021 v200, AWS bucket esa-worldcover"
 
 # class code -> name (Product User Manual v2.0)
 CLASSES = {
