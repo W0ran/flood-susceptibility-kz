@@ -1,0 +1,24 @@
+# SYNTHETIC SOFTWARE TEST ONLY; palette/resource settings are provisional.
+model_directory: synthetic-final/artifacts
+score_bundle: synthetic-shap-output
+output_directory: synthetic-jenks-maps
+context:
+  city_id: synthetic_city
+  run_id: synthetic-jenks-test
+  grid_id: synthetic-grid
+maps:
+  fitting_domain: training_eligible_points
+  seed: 17
+  max_unique: 2000
+  window_size: 256
+  blocksize: 128
+  compression: DEFLATE
+  score_dtype: float64
+  palette: ['#ffffb2', '#fecc5c', '#fd8d3c', '#f03b20', '#bd0026']
+  preview: true
+  allow_cross_model_fixed: false
+  approval_reference: null
+# Reuse without fitting:
+# maps.fitting_domain: fixed_breaks
+# fixed_breaks: previously-reviewed-maps/breaks.json
+# expected_grid: supply crs, transform and shape from the shared pipeline.

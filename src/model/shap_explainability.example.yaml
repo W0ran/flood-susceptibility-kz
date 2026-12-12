@@ -1,0 +1,29 @@
+# SYNTHETIC SOFTWARE TEST ONLY — not approved scientific settings.
+model_directory: synthetic-final/artifacts
+shap:
+  feature_perturbation: interventional
+  model_output: probability
+  background_selection: seeded_train_sample
+  background_size: 12
+  seed: 17
+  batch_size: 16
+  atol: 0.000001
+  rtol: 0.0000001
+  export_atol: 0.000001
+background_rasters:
+  test_signal: synthetic-final/test_signal.tif
+  test_aux: synthetic-final/test_aux.tif
+rasters:
+  test_signal: synthetic-final/test_signal.tif
+  test_aux: synthetic-final/test_aux.tif
+eligible_mask: synthetic-eligible.tif
+output_directory: synthetic-shap-output
+spatial:
+  window_size: 4
+  dtype: float32
+  nodata: -9999
+city_id: synthetic_city
+run_id: synthetic-shap-run
+grid_id: synthetic-grid
+zones_crs: EPSG:32642
+zones: []
