@@ -37,5 +37,9 @@ def test_every_step_names_its_task():
 
 
 def test_planned_step_explains_itself():
-    with pytest.raises(SystemExit, match="TG-19"):
-        load_step("factors")
+    with pytest.raises(SystemExit, match="TG-54"):
+        load_step("dataset")
+
+
+def test_factors_step_is_implemented():
+    assert callable(load_step("factors"))
