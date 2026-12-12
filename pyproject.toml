@@ -10,8 +10,11 @@ where = ["src"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
-markers = ["network: needs internet access (skipped in CI)"]
-addopts = "-m 'not network'"
+markers = [
+    "network: needs internet access (skipped in CI)",
+    "data: checks the real downloaded and processed data in data/ (run locally)",
+]
+addopts = "-m 'not network and not data'"
 
 [tool.ruff]
 line-length = 100
