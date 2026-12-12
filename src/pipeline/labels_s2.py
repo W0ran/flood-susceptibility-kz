@@ -19,7 +19,8 @@ its hosts are not reachable from our environment; WorldCover is on the same grid
 These are candidate labels, not ground truth. A check against the one Sentinel-1
 scene (17.04) is written to the metadata: VV < S1_VV_DB_MAX dB counts as water.
 
-    python -m pipeline.labels_s2 --city petropavl
+    python -m pipeline.labels_s2 --city petropavl          # local files
+    python -m pipeline.labels_s2 --city kulsary --stac     # read from Planetary Computer
 """
 
 from __future__ import annotations
@@ -47,7 +48,7 @@ S1_VV_DB_MAX = -18.0
 FLOOD, DRY, UNKNOWN = 1, 0, 255
 
 
-def to_grid(path: Path, profile: dict, resampling: Resampling, dtype="float32") -> np.ndarray:
+def to_grid(path, profile: dict, resampling: Resampling, dtype="float32") -> np.ndarray:
     out = np.zeros((profile["height"], profile["width"]), dtype=dtype)
     with rasterio.open(path) as src:
         reproject(
@@ -89,6 +90,62 @@ def combine(clear_count, water_count, permanent) -> np.ndarray:
     return labels
 
 
+class LocalReader:
+    """Bands from data/raw/sentinel2/<city>/S2_<date>_<band>.tif."""
+
+    def __init__(self, city: str):
+        self.folder = RAW_DIR / "sentinel2" / city
+        self.source = f"local files in {self.folder}"
+
+    def dates(self) -> list[str]:
+        return dates_for(self.folder)
+
+    def read(self, date: str, band: str, profile: dict, resampling: Resampling) -> np.ndarray:
+        return to_grid(self.folder / f"S2_{date}_{band}.tif", profile, resampling)
+
+
+class StacReader:
+    """Bands straight from Planetary Computer COGs, mosaicked per date.
+
+    Only the grid window is read, at the overview closest to 30 m, so nothing
+    large is downloaded. Used for cities without local Sentinel-2 files.
+    """
+
+    API = "https://planetarycomputer.microsoft.com/api"
+
+    def __init__(self, city: str, bbox, window, max_cloud: float = 60.0):
+        import requests
+
+        body = {
+            "collections": ["sentinel-2-l2a"],
+            "bbox": list(bbox),
+            "datetime": f"{window[0]}/{window[1]}",
+            "query": {"eo:cloud_cover": {"lt": max_cloud}},
+            "limit": 200,
+        }
+        items = requests.post(f"{self.API}/stac/v1/search", json=body, timeout=60).json()
+        token = requests.get(f"{self.API}/sas/v1/token/sentinel-2-l2a", timeout=60).json()
+        self.token = token["token"]
+        self.by_date: dict[str, list[dict]] = {}
+        for f in items["features"]:
+            d = f["properties"]["datetime"][:10].replace("-", "")
+            self.by_date.setdefault(d, []).append(f)
+        self.items = sorted(f["id"] for f in items["features"])
+        self.source = f"Planetary Computer sentinel-2-l2a, cloud < {max_cloud:g}%"
+
+    def dates(self) -> list[str]:
+        return sorted(self.by_date)
+
+    def read(self, date: str, band: str, profile: dict, resampling: Resampling) -> np.ndarray:
+        out = np.zeros((profile["height"], profile["width"]), dtype="float32")
+        for item in self.by_date[date]:
+            href = item["assets"][band]["href"] + "?" + self.token
+            part = to_grid("/vsicurl/" + href, profile, resampling)
+            fill = (out == 0) & (part != 0)
+            out[fill] = part[fill]
+        return out
+
+
 def dates_for(folder: Path) -> list[str]:
     found = {re.match(r"S2_(\d{8})_", p.name).group(1) for p in folder.glob("S2_*_B03.tif")}
     return sorted(found)
@@ -128,14 +185,46 @@ def s1_check(city: str, profile: dict, labels: np.ndarray, water_by_date: dict) 
     }
 
 
-def run(city: str) -> Path:
-    with rasterio.open(interim_dir(city) / "worldcover.tif") as src:
-        profile = src.profile.copy()
-        permanent = src.read(1) == PERMANENT_WATER_CLASS
-    folder = RAW_DIR / "sentinel2" / city
-    dates = dates_for(folder)
+def gfm_check(city: str, labels: np.ndarray) -> dict:
+    """Agreement with the GFM labels (pipeline.labels_gfm) where both exist."""
+    path = PROCESSED_DIR / city / "labels" / "gfm_flood_2024.tif"
+    if not path.exists():
+        return {"available": False}
+    with rasterio.open(path) as src:
+        gfm = src.read(1)
+    out = {"available": True}
+    for name, value in (("gfm_flood", FLOOD), ("gfm_dry", DRY)):
+        m = gfm == value
+        v = labels[m]
+        out[name] = {
+            "cells": int(m.sum()),
+            "s2_flood_share": round(float((v == FLOOD).mean()), 4) if v.size else None,
+            "s2_dry_share": round(float((v == DRY).mean()), 4) if v.size else None,
+        }
+    return out
+
+
+def update_checks(city: str) -> dict:
+    """Recompute the GFM check for existing S-2 labels and store it in the metadata."""
+    out_dir = PROCESSED_DIR / city / "labels"
+    with rasterio.open(out_dir / "s2_flood_2024.tif") as src:
+        labels = src.read(1)
+    meta_path = out_dir / "s2_flood_2024.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    meta["gfm_check"] = gfm_check(city, labels)
+    meta_path.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    return meta["gfm_check"]
+
+
+def run(city: str, reader=None, permanent: np.ndarray | None = None, profile=None) -> Path:
+    if profile is None:
+        with rasterio.open(interim_dir(city) / "worldcover.tif") as src:
+            profile = src.profile.copy()
+            permanent = src.read(1) == PERMANENT_WATER_CLASS
+    reader = reader or LocalReader(city)
+    dates = reader.dates()
     if not dates:
-        raise SystemExit(f"no Sentinel-2 files in {folder}")
+        raise SystemExit(f"no Sentinel-2 dates for {city} ({reader.source})")
 
     clear_count = np.zeros(permanent.shape, "uint8")
     water_count = np.zeros(permanent.shape, "uint8")
@@ -143,7 +232,7 @@ def run(city: str) -> Path:
     for d in dates:
 
         def band(name, res=Resampling.average, d=d):
-            return to_grid(folder / f"S2_{d}_{name}.tif", profile, res, "float32")
+            return reader.read(d, name, profile, res)
 
         green, nir, swir = (reflectance(band(b)) for b in ("B03", "B08", "B11"))
         scl = band("SCL", Resampling.mode).astype("uint8")
@@ -181,12 +270,15 @@ def run(city: str) -> Path:
             "min_clear_dates_for_dry": MIN_CLEAR,
             "permanent_water": "ESA WorldCover 2021 class 80 (JRC GSW not reachable)",
         },
+        "source": reader.source,
+        "stac_items": getattr(reader, "items", None),
         "dates": per_date,
         "cells": counts,
         "flood_km2": round(counts.get(FLOOD, 0) * 0.0009, 2),
         "dry_km2": round(counts.get(DRY, 0) * 0.0009, 2),
         "permanent_water_km2": round(float(permanent.sum()) * 0.0009, 2),
         "s1_check": s1_check(city, profile, labels, water_by_date),
+        "gfm_check": gfm_check(city, labels),
         "note": "Candidate labels from optical imagery; not ground truth.",
     }
     (out_dir / "s2_flood_2024.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
@@ -197,7 +289,25 @@ def run(city: str) -> Path:
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--city", required=True)
-    run(parser.parse_args(argv).city)
+    parser.add_argument(
+        "--stac", action="store_true", help="read Sentinel-2 from Planetary Computer"
+    )
+    parser.add_argument("--checks-only", action="store_true", help="only refresh the GFM check")
+    args = parser.parse_args(argv)
+    if args.checks_only:
+        print(json.dumps(update_checks(args.city), indent=2))
+        return
+    if not args.stac:
+        run(args.city)
+        return
+    from pipeline.aoi import aoi_bounds
+    from pipeline.config import load_settings
+
+    settings = load_settings()
+    city = settings.city(args.city)
+    bbox = aoi_bounds(settings, city.id, "processing")
+    reader = StacReader(city.id, bbox, [str(d) for d in city.flood_window])
+    run(city.id, reader)
 
 
 if __name__ == "__main__":
