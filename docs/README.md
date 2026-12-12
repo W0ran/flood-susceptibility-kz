@@ -13,3 +13,4 @@
 | `project-management.md` | Roles, milestones, dependencies, risks | TG-17 |
 | `supervisor-feedback.md` | Supervisor comments and decisions | TG-15 |
 | `presentations/` | Pre-defense presentations (PDF) | TG-15 |
+| `study-areas.md` | Cities and study areas (AOI): why two areas, sizes, files | TG-51 |

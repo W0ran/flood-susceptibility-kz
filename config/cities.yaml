@@ -41,6 +41,7 @@ cities:
     region: Atyrau Region
     rivers: [Zhem (Emba)]
     urban_bbox: [53.95, 46.92, 54.09, 46.99]   # to be checked in QGIS (TG-51)
+    analysis_buffer_km: 12   # the Zhem (Emba) flows about 11 km from the town
     flood_window: ["2024-04-05", "2024-05-10"]
     mvp: true
     aliases: []

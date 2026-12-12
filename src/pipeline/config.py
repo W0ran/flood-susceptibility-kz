@@ -54,6 +54,7 @@ class City:
     flood_window: tuple[date, date]
     mvp: bool = False
     aliases: list[str] = field(default_factory=list)
+    analysis_buffer_km: float | None = None  # overrides the shared value when set
 
     @property
     def center(self) -> tuple[float, float]:
@@ -69,6 +70,9 @@ class Settings:
     processing_buffer_km: float
     reference_window: tuple[date, date]
     cities: dict[str, City]
+
+    def analysis_buffer(self, city: City) -> float:
+        return city.analysis_buffer_km or self.analysis_buffer_km
 
     def city(self, name: str) -> City:
         """Find a city by id or alias, case-insensitive."""
@@ -139,9 +143,17 @@ def load_settings(path: Path = CONFIG_PATH) -> Settings:
             flood_window=_check_window(item["flood_window"], f"{city_id}.flood_window"),
             mvp=bool(item.get("mvp", False)),
             aliases=aliases,
+            analysis_buffer_km=(
+                _positive(item["analysis_buffer_km"], f"{city_id}.analysis_buffer_km")
+                if "analysis_buffer_km" in item
+                else None
+            ),
         )
     if not cities:
         raise ConfigError("No cities configured")
+    for city in cities.values():
+        if (city.analysis_buffer_km or 0) > processing:
+            raise ConfigError(f"{city.id}: analysis_buffer_km must be <= processing_buffer_km")
 
     return Settings(
         resolution_m=_positive(grid.get("resolution_m"), "grid.resolution_m"),

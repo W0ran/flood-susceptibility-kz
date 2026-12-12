@@ -93,6 +93,13 @@ def test_reversed_flood_window(raw_config, write_config):
         load_settings(write_config(data))
 
 
+def test_city_buffer_cannot_exceed_processing(raw_config, write_config):
+    data = copy.deepcopy(raw_config)
+    data["cities"]["oral"]["analysis_buffer_km"] = 50
+    with pytest.raises(ConfigError, match="oral"):
+        load_settings(write_config(data))
+
+
 NON_FINITE = [float("nan"), float("inf"), float("-inf")]
 
 
