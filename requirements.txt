@@ -1,6 +1,13 @@
+# Tests and linting
 pytest>=8.0,<10.0
 ruff>=0.10,<1.0
+
+# Data pipeline
 numpy>=1.26,<3.0
-rasterio>=1.4,<2.0
-requests>=2.31,<3.0
 PyYAML>=6.0,<7.0
+requests>=2.31,<3.0
+rasterio>=1.4,<2.0
+pyproj>=3.6,<4.0
+shapely>=2.0,<3.0
+geopandas>=1.0,<2.0
+pyogrio>=0.9,<1.0

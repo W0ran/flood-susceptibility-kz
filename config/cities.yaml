@@ -1,0 +1,55 @@
+# Study areas and shared settings for the data pipeline.
+# Taiga: TG-52 (pipeline skeleton), TG-51 (study areas).
+#
+# Coordinates are WGS 84 (EPSG:4326), bbox order: [west, south, east, north].
+# urban_bbox covers the built-up area of the city. The study areas (AOI) are
+# built from it by buffering in the city's UTM zone (see src/pipeline/aoi.py).
+
+grid:
+  resolution_m: 30        # one common grid for every factor raster
+  nodata: -9999.0
+
+aoi:
+  analysis_buffer_km: 5      # city + floodplain: where we sample points and draw maps
+  processing_buffer_km: 20   # wider extent for terrain/hydrology (flow accumulation, HAND)
+
+flood_event:
+  # Sentinel-1 windows for the spring 2024 flood (refined in TG-20).
+  # Reference: late summer / early autumn 2023, no snow or river ice.
+  reference: ["2023-08-01", "2023-10-15"]
+
+cities:
+  petropavl:
+    name: {en: Petropavl, ru: Петропавловск, kk: Петропавл}
+    region: North Kazakhstan Region
+    rivers: [Esil (Ishim)]
+    urban_bbox: [69.01, 54.75, 69.34, 54.99]
+    flood_window: ["2024-04-05", "2024-05-10"]
+    mvp: true
+    aliases: [petropavlovsk]
+
+  oral:
+    name: {en: Oral, ru: Уральск, kk: Орал}
+    region: West Kazakhstan Region
+    rivers: [Zhaiyk (Ural), Shagan, Derkul]
+    urban_bbox: [51.21, 51.13, 51.53, 51.38]
+    flood_window: ["2024-04-01", "2024-05-05"]
+    aliases: [uralsk]
+
+  kulsary:
+    name: {en: Kulsary, ru: Кульсары, kk: Құлсары}
+    region: Atyrau Region
+    rivers: [Zhem (Emba)]
+    urban_bbox: [53.95, 46.92, 54.09, 46.99]   # to be checked in QGIS (TG-51)
+    flood_window: ["2024-04-05", "2024-05-10"]
+    mvp: true
+    aliases: []
+
+  atyrau:
+    name: {en: Atyrau, ru: Атырау, kk: Атырау}
+    region: Atyrau Region
+    rivers: [Zhaiyk (Ural)]
+    urban_bbox: [51.70, 47.01, 52.09, 47.23]
+    flood_window: ["2024-04-10", "2024-05-20"]
+    mvp: true
+    aliases: []
