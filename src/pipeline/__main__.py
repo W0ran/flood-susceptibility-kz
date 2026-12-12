@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import importlib
 import sys
+from pathlib import Path
 
 from pipeline.config import ConfigError, Settings, load_settings
 from pipeline.grid import grid_for_bbox, utm_epsg
@@ -62,6 +63,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--city", required=True, help="city id or alias, or 'all'")
     parser.add_argument("--source", action="append", help="download only this source (repeatable)")
     parser.add_argument("--force", action="store_true", help="redo work even if outputs exist")
+    parser.add_argument("--project", help="Earth Engine Cloud project for inventory")
+    parser.add_argument("--run-id", help="new versioned inventory output directory")
+    parser.add_argument(
+        "--inventory-config",
+        type=Path,
+        help="inventory parameter YAML (default config/inventory.yaml)",
+    )
     return parser
 
 
@@ -78,7 +86,14 @@ def main(argv: list[str] | None = None) -> int:
 
     func = info if args.step == "info" else load_step(args.step)
     for city_id in city_ids:
-        func(settings, city_id, sources=args.source, force=args.force)
+        kwargs = {"sources": args.source, "force": args.force}
+        if args.step == "inventory":
+            if args.city.lower() == "all":
+                raise SystemExit("Inventory requires one explicitly approved city per invocation")
+            kwargs.update(
+                project=args.project, run_id=args.run_id, options_path=args.inventory_config
+            )
+        func(settings, city_id, **kwargs)
     return 0
 
 

@@ -37,5 +37,5 @@ def test_every_step_names_its_task():
 
 
 def test_planned_step_explains_itself():
-    with pytest.raises(SystemExit, match="TG-20"):
-        load_step("inventory")
+    with pytest.raises(SystemExit, match="TG-19"):
+        load_step("factors")

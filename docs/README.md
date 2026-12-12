@@ -16,3 +16,14 @@
 | `study-areas.md` | Cities and study areas (AOI): why two areas, sizes, files | TG-51 |
 | `data-catalog.md` | Datasets: sources, licences, use, size, collection process, quality, ethics | TG-53 |
 | `data-inventory.md` | Generated list of downloaded files (size, CRS, resolution, value ranges) | TG-53 |
+
+## TG-20 local integration and pilot
+
+- [Shared pipeline adapter](tg20-pipeline-integration.md)
+- [Atyrau real pilot and controlled comparison](atyrau-pilot-2026-12-08.md)
+
+- [TG-20 SAR/optical diagnostics](tg20-sar-optical-diagnostics.md)
+- [TG-20 GFM archive availability](tg20-gfm-availability.md)
+- [TG-20 local commit file plan](tg20-integration-commit-plan.md)
+
+- [TG-20 publication order and exclusions](tg20-publication-plan.md)
