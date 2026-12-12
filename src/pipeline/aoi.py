@@ -39,7 +39,8 @@ def city_aoi(settings: Settings, city_id: str) -> gpd.GeoDataFrame:
         ("analysis", settings.analysis_buffer(city)),
         ("processing", settings.processing_buffer_km),
     ):
-        shape = urban.buffer(buffer_km * 1000, quad_segs=8).iloc[0]
+        # shapely directly: geopandas < 1.2 passes quad_segs twice
+        shape = urban.iloc[0].buffer(buffer_km * 1000, quad_segs=8)
         rows.append(
             {
                 "city": city.id,
