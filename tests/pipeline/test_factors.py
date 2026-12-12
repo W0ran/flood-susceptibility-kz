@@ -103,7 +103,8 @@ def test_compute_on_valley(interim):
     r, c = np.unravel_index(np.argmax(acc), acc.shape)
     assert c == W // 2 and r >= H - 2
     assert acc.max() >= 0.95 * H * W
-    assert np.nanmin(hand) >= 0
+    assert np.nanmin(hand) >= 0 and np.isfinite(hand).all()
+    assert 0 <= params["hand_euclidean_fill_share"] <= 1
     assert np.nanmean(hand[:, W // 2]) < np.nanmean(hand[:, 5])
     assert layers["dist_stream"][:, W // 2].min() == 0
     assert layers["clay_0_30cm"][0, 0] == pytest.approx((5 * 200 + 10 * 210 + 15 * 220) / 30)

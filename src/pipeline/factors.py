@@ -17,7 +17,7 @@ at least STREAM_AREA_KM2. OpenStreetMap rivers are not used yet, so "distance to
 stream" and "drainage density" describe the DEM drainage network.
 
 The VIF check uses continuous factors sampled inside the analysis area only
-(land cover is categorical and is left out).
+(land cover is categorical; climate layers are city-level, see CITY_LEVEL).
 """
 
 from __future__ import annotations
@@ -57,7 +57,11 @@ UNITS = {
     "precip_annual": "mm",
     "swe_march": "mm",
 }
-CONTINUOUS = [k for k in UNITS if k not in {"landcover", "flow_accumulation"}]
+# ~4 km climate cells are almost constant inside one city (VIF > 40 when included):
+# they describe differences between cities, not inside a city, so they are kept
+# as layers for the city comparison but left out of the within-city VIF check.
+CITY_LEVEL = {"precip_annual", "swe_march"}
+CONTINUOUS = [k for k in UNITS if k not in {"landcover", "flow_accumulation"} | CITY_LEVEL]
 
 
 @dataclass
@@ -199,7 +203,7 @@ def compute(src_dir: Path) -> tuple[dict[str, np.ndarray], dict, dict]:
     streams = stream_mask(acc, cell) & valid
     out["flow_accumulation"] = acc
     out["twi"] = twi(acc, out["slope"], cell)
-    out["hand"] = hand_from(grid, dem_r, fdir, streams)
+    out["hand"], hand_info = hand_from(grid, dem_r, fdir, streams)
     out["dist_stream"] = distance_to_stream(streams, cell)
     out["drainage_density"] = drainage_density(streams, cell)
 
@@ -220,19 +224,41 @@ def compute(src_dir: Path) -> tuple[dict[str, np.ndarray], dict, dict]:
         "stream_cells": int(streams.sum()),
         "flow_routing": "pysheds D8 after fill_pits, fill_depressions, resolve_flats",
         "streams_from": "DEM (OSM rivers not used yet)",
+        **hand_info,
     }
     return out, dem.profile, params
 
 
-def hand_from(grid, dem, fdir, streams: np.ndarray) -> np.ndarray:
-    """Height above the nearest stream cell along the D8 flow path."""
+def hand_from(grid, dem, fdir, streams: np.ndarray) -> tuple[np.ndarray, dict]:
+    """Height above the nearest stream cell along the D8 flow path (m).
+
+    Two corrections, both counted in the returned info:
+    * small negative values (a cell slightly below its stream in the raw DEM,
+      because routing runs on the filled DEM) are set to 0;
+    * cells whose flow path leaves the grid before reaching a stream get the
+      height above the Euclidean-nearest stream cell instead.
+    """
     from pysheds.view import Raster, ViewFinder
 
     vf = ViewFinder(affine=dem.affine, shape=dem.shape, crs=dem.crs, nodata=False)
     mask = Raster(streams, viewfinder=vf)
     hand = np.asarray(grid.compute_hand(fdir, dem, mask, dirmap=D8), dtype="float32")
-    hand[(hand < 0) | ~np.isfinite(hand)] = np.nan
-    return hand
+    z = np.asarray(dem, dtype="float32").copy()
+    z[z == dem.nodata] = np.nan
+    valid = np.isfinite(z)
+    negative = valid & np.isfinite(hand) & (hand < 0)
+    hand[negative] = 0.0
+    missing = valid & ~np.isfinite(hand)
+    if missing.any():
+        _, (ri, ci) = ndimage.distance_transform_edt(~streams, return_indices=True)
+        hand[missing] = np.maximum(z[missing] - z[ri[missing], ci[missing]], 0.0)
+    hand[~valid] = np.nan
+    n = int(valid.sum()) or 1
+    info = {
+        "hand_negative_set_to_0_share": round(int(negative.sum()) / n, 4),
+        "hand_euclidean_fill_share": round(int(missing.sum()) / n, 4),
+    }
+    return hand, info
 
 
 def write_factors(out_dir: Path, layers: dict[str, np.ndarray], profile: dict) -> None:
@@ -287,6 +313,8 @@ def run(settings, city_id: str, force: bool = False, **_) -> Path:
     vifs = vif(matrix, names)
     with open(out_dir / "vif.csv", "w", encoding="utf-8") as f:
         f.write("factor,vif,flag\n")
+        for n in sorted(CITY_LEVEL):
+            f.write(f"{n},,city_level\n")
         for n in names:
             v = vifs[n]
             flag = "constant" if not np.isfinite(v) else ("high" if v > VIF_LIMIT else "")
