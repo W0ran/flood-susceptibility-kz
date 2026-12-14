@@ -1,6 +1,9 @@
 **
 !requirements-storage.txt
+!requirements-api.txt
 !src/
+!src/api/
+!src/api/**
 !src/storage/
 !src/storage/**
 **/__pycache__/

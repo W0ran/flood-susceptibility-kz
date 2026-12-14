@@ -1,0 +1,517 @@
+{
+  "notice": "SYNTHETIC SOFTWARE FIXTURES ONLY; no real city outputs",
+  "cities_real": [
+    {
+      "id": "atyrau",
+      "name": {
+        "en": "Atyrau",
+        "kk": "Атырау",
+        "ru": "Атырау"
+      },
+      "region": "Atyrau Region",
+      "status": "no_results",
+      "results": [],
+      "results_truncated": false
+    },
+    {
+      "id": "kulsary",
+      "name": {
+        "en": "Kulsary",
+        "kk": "Құлсары",
+        "ru": "Кульсары"
+      },
+      "region": "Atyrau Region",
+      "status": "no_results",
+      "results": [],
+      "results_truncated": false
+    },
+    {
+      "id": "oral",
+      "name": {
+        "en": "Oral",
+        "kk": "Орал",
+        "ru": "Уральск"
+      },
+      "region": "West Kazakhstan Region",
+      "status": "no_results",
+      "results": [],
+      "results_truncated": false
+    },
+    {
+      "id": "petropavl",
+      "name": {
+        "en": "Petropavl",
+        "kk": "Петропавл",
+        "ru": "Петропавловск"
+      },
+      "region": "North Kazakhstan Region",
+      "status": "no_results",
+      "results": [],
+      "results_truncated": false
+    }
+  ],
+  "summary": {
+    "version": {
+      "city": "petropavl",
+      "run_id": "synthetic-maps-v1",
+      "data_kind": "synthetic_test",
+      "model_id": "f2ce125b6757154d12c58fe3780f2526b1b516d99ee68fd01a63bb325b76ab84",
+      "split_id": "691935643424639f74fc16d5cca14ea28490afa5671f015b2841d97d49b14b91",
+      "grid_id": "synthetic-grid",
+      "grid_sha256": "8689ba559d429d8494007ece46a71cb2355ce7bbef1ece9fee0b3ff9f39b856d",
+      "classification_id": "cf6ba2fcd15de553d8f29c5dd93f3f352a9e47d514319875f3eb9db349a72fe0",
+      "output_space": "class_1_rf_score",
+      "bbox": [
+        67.56112320560412,
+        51.43911628311811,
+        67.56295085313286,
+        51.442373491215285
+      ],
+      "boundaries": [
+        {
+          "boundary_id": 1,
+          "boundary_kind": "district",
+          "admin_code": "synthetic-north",
+          "name": "SYNTHETIC TEST BOUNDARY",
+          "version": "synthetic-v1"
+        },
+        {
+          "boundary_id": 2,
+          "boundary_kind": "district",
+          "admin_code": "synthetic-south",
+          "name": "SYNTHETIC TEST BOUNDARY",
+          "version": "synthetic-v1"
+        },
+        {
+          "boundary_id": 3,
+          "boundary_kind": "district",
+          "admin_code": "synthetic-empty",
+          "name": "SYNTHETIC TEST BOUNDARY",
+          "version": "synthetic-v1"
+        }
+      ],
+      "boundaries_truncated": false,
+      "score_semantics": "Uncalibrated class-1 RF sampling score; not flood probability"
+    },
+    "scope": "analysis_domain",
+    "boundary": null,
+    "domain_cells": 48,
+    "valid_cells": 48,
+    "valid_area_m2": 43200.0,
+    "classes": [
+      {
+        "class_id": 1,
+        "name": "Very low",
+        "lower_bound": 0.0,
+        "upper_bound": 0.27129247784614563,
+        "lower_inclusive": true,
+        "upper_inclusive": true,
+        "colour": "#ffffb2",
+        "pixel_count": 11,
+        "area_m2": 9900.0,
+        "share_valid_area": 0.22916666666666666
+      },
+      {
+        "class_id": 2,
+        "name": "Low",
+        "lower_bound": 0.27129247784614563,
+        "upper_bound": 0.39317576587200165,
+        "lower_inclusive": false,
+        "upper_inclusive": true,
+        "colour": "#fecc5c",
+        "pixel_count": 9,
+        "area_m2": 8100.0,
+        "share_valid_area": 0.1875
+      },
+      {
+        "class_id": 3,
+        "name": "Moderate",
+        "lower_bound": 0.39317576587200165,
+        "upper_bound": 0.6003410220146179,
+        "lower_inclusive": false,
+        "upper_inclusive": true,
+        "colour": "#fd8d3c",
+        "pixel_count": 7,
+        "area_m2": 6300.0,
+        "share_valid_area": 0.14583333333333334
+      },
+      {
+        "class_id": 4,
+        "name": "High",
+        "lower_bound": 0.6003410220146179,
+        "upper_bound": 0.7396336495876312,
+        "lower_inclusive": false,
+        "upper_inclusive": true,
+        "colour": "#f03b20",
+        "pixel_count": 10,
+        "area_m2": 9000.0,
+        "share_valid_area": 0.20833333333333334
+      },
+      {
+        "class_id": 5,
+        "name": "Very high",
+        "lower_bound": 0.7396336495876312,
+        "upper_bound": 1.0,
+        "lower_inclusive": false,
+        "upper_inclusive": true,
+        "colour": "#bd0026",
+        "pixel_count": 11,
+        "area_m2": 9900.0,
+        "share_valid_area": 0.22916666666666666
+      }
+    ],
+    "high_very_high_share": 0.4375
+  },
+  "explain": {
+    "version": {
+      "city": "petropavl",
+      "run_id": "synthetic-maps-v1",
+      "data_kind": "synthetic_test",
+      "model_id": "f2ce125b6757154d12c58fe3780f2526b1b516d99ee68fd01a63bb325b76ab84",
+      "split_id": "691935643424639f74fc16d5cca14ea28490afa5671f015b2841d97d49b14b91",
+      "grid_id": "synthetic-grid",
+      "grid_sha256": "8689ba559d429d8494007ece46a71cb2355ce7bbef1ece9fee0b3ff9f39b856d",
+      "classification_id": "cf6ba2fcd15de553d8f29c5dd93f3f352a9e47d514319875f3eb9db349a72fe0",
+      "output_space": "class_1_rf_score",
+      "bbox": [
+        67.56112320560412,
+        51.43911628311811,
+        67.56295085313286,
+        51.442373491215285
+      ],
+      "boundaries": [
+        {
+          "boundary_id": 1,
+          "boundary_kind": "district",
+          "admin_code": "synthetic-north",
+          "name": "SYNTHETIC TEST BOUNDARY",
+          "version": "synthetic-v1"
+        },
+        {
+          "boundary_id": 2,
+          "boundary_kind": "district",
+          "admin_code": "synthetic-south",
+          "name": "SYNTHETIC TEST BOUNDARY",
+          "version": "synthetic-v1"
+        },
+        {
+          "boundary_id": 3,
+          "boundary_kind": "district",
+          "admin_code": "synthetic-empty",
+          "name": "SYNTHETIC TEST BOUNDARY",
+          "version": "synthetic-v1"
+        }
+      ],
+      "boundaries_truncated": false,
+      "score_semantics": "Uncalibrated class-1 RF sampling score; not flood probability"
+    },
+    "lat": 51.442220129926284,
+    "lon": 67.56134320128488,
+    "row": 0,
+    "column": 0,
+    "score": 0.5022982358932495,
+    "class_id": 3,
+    "class_name": "Moderate",
+    "base_value": 0.5403226017951965,
+    "factors": [
+      {
+        "name": "test_signal",
+        "shap": -0.16828866302967072,
+        "importance": 0.16828866302967072,
+        "share_percent": 56.368105056451654,
+        "unit": "class_1_rf_score"
+      },
+      {
+        "name": "test_aux",
+        "shap": 0.13026432693004608,
+        "importance": 0.13026432693004608,
+        "share_percent": 43.631894943548346,
+        "unit": "class_1_rf_score"
+      }
+    ],
+    "additivity_error": 2.9802322387695312e-08,
+    "additivity_tolerance": 1.0503298235893249e-06,
+    "boundary_status": "inside",
+    "boundaries": [
+      {
+        "boundary_id": 1,
+        "boundary_kind": "district",
+        "admin_code": "synthetic-north",
+        "name": "SYNTHETIC TEST BOUNDARY",
+        "version": "synthetic-v1"
+      }
+    ]
+  },
+  "compare": {
+    "comparable": true,
+    "protocol": "synthetic-software-fixture-v1",
+    "items": [
+      {
+        "version": {
+          "city": "petropavl",
+          "run_id": "synthetic-maps-v1",
+          "data_kind": "synthetic_test",
+          "model_id": "f2ce125b6757154d12c58fe3780f2526b1b516d99ee68fd01a63bb325b76ab84",
+          "split_id": "691935643424639f74fc16d5cca14ea28490afa5671f015b2841d97d49b14b91",
+          "grid_id": "synthetic-grid",
+          "grid_sha256": "8689ba559d429d8494007ece46a71cb2355ce7bbef1ece9fee0b3ff9f39b856d",
+          "classification_id": "cf6ba2fcd15de553d8f29c5dd93f3f352a9e47d514319875f3eb9db349a72fe0",
+          "output_space": "class_1_rf_score",
+          "bbox": [
+            67.56112320560412,
+            51.43911628311811,
+            67.56295085313286,
+            51.442373491215285
+          ],
+          "boundaries": [
+            {
+              "boundary_id": 1,
+              "boundary_kind": "district",
+              "admin_code": "synthetic-north",
+              "name": "SYNTHETIC TEST BOUNDARY",
+              "version": "synthetic-v1"
+            },
+            {
+              "boundary_id": 2,
+              "boundary_kind": "district",
+              "admin_code": "synthetic-south",
+              "name": "SYNTHETIC TEST BOUNDARY",
+              "version": "synthetic-v1"
+            },
+            {
+              "boundary_id": 3,
+              "boundary_kind": "district",
+              "admin_code": "synthetic-empty",
+              "name": "SYNTHETIC TEST BOUNDARY",
+              "version": "synthetic-v1"
+            }
+          ],
+          "boundaries_truncated": false,
+          "score_semantics": "Uncalibrated class-1 RF sampling score; not flood probability"
+        },
+        "scope": "analysis_domain",
+        "boundary": null,
+        "domain_cells": 48,
+        "valid_cells": 48,
+        "valid_area_m2": 43200.0,
+        "classes": [
+          {
+            "class_id": 1,
+            "name": "Very low",
+            "lower_bound": 0.0,
+            "upper_bound": 0.27129247784614563,
+            "lower_inclusive": true,
+            "upper_inclusive": true,
+            "colour": "#ffffb2",
+            "pixel_count": 11,
+            "area_m2": 9900.0,
+            "share_valid_area": 0.22916666666666666
+          },
+          {
+            "class_id": 2,
+            "name": "Low",
+            "lower_bound": 0.27129247784614563,
+            "upper_bound": 0.39317576587200165,
+            "lower_inclusive": false,
+            "upper_inclusive": true,
+            "colour": "#fecc5c",
+            "pixel_count": 9,
+            "area_m2": 8100.0,
+            "share_valid_area": 0.1875
+          },
+          {
+            "class_id": 3,
+            "name": "Moderate",
+            "lower_bound": 0.39317576587200165,
+            "upper_bound": 0.6003410220146179,
+            "lower_inclusive": false,
+            "upper_inclusive": true,
+            "colour": "#fd8d3c",
+            "pixel_count": 7,
+            "area_m2": 6300.0,
+            "share_valid_area": 0.14583333333333334
+          },
+          {
+            "class_id": 4,
+            "name": "High",
+            "lower_bound": 0.6003410220146179,
+            "upper_bound": 0.7396336495876312,
+            "lower_inclusive": false,
+            "upper_inclusive": true,
+            "colour": "#f03b20",
+            "pixel_count": 10,
+            "area_m2": 9000.0,
+            "share_valid_area": 0.20833333333333334
+          },
+          {
+            "class_id": 5,
+            "name": "Very high",
+            "lower_bound": 0.7396336495876312,
+            "upper_bound": 1.0,
+            "lower_inclusive": false,
+            "upper_inclusive": true,
+            "colour": "#bd0026",
+            "pixel_count": 11,
+            "area_m2": 9900.0,
+            "share_valid_area": 0.22916666666666666
+          }
+        ],
+        "high_very_high_share": 0.4375,
+        "city": "petropavl",
+        "class_share": {
+          "very_low": 0.22916666666666666,
+          "low": 0.1875,
+          "moderate": 0.14583333333333334,
+          "high": 0.20833333333333334,
+          "very_high": 0.22916666666666666
+        },
+        "shap_status": "available",
+        "shap_statistics": {
+          "scope": "analysis_domain",
+          "boundary_id": null,
+          "domain_cells": 48,
+          "valid_cells": 48,
+          "valid_area_m2": 43200.0,
+          "mean_base": 0.5403226216634115,
+          "mean_score": 0.5050112207730612,
+          "features": [
+            {
+              "feature_id": "test_signal",
+              "signed_mean": -0.004504580050706863,
+              "mean_absolute": 0.20168635745843252,
+              "unit": "class_1_rf_score"
+            },
+            {
+              "feature_id": "test_aux",
+              "signed_mean": -0.030806767210985225,
+              "mean_absolute": 0.07541472433755796,
+              "unit": "class_1_rf_score"
+            }
+          ]
+        }
+      },
+      {
+        "version": {
+          "city": "oral",
+          "run_id": "synthetic-oral",
+          "data_kind": "synthetic_test",
+          "model_id": "f2ce125b6757154d12c58fe3780f2526b1b516d99ee68fd01a63bb325b76ab84",
+          "split_id": "691935643424639f74fc16d5cca14ea28490afa5671f015b2841d97d49b14b91",
+          "grid_id": "synthetic-grid",
+          "grid_sha256": "8689ba559d429d8494007ece46a71cb2355ce7bbef1ece9fee0b3ff9f39b856d",
+          "classification_id": "cf6ba2fcd15de553d8f29c5dd93f3f352a9e47d514319875f3eb9db349a72fe0",
+          "output_space": "class_1_rf_score",
+          "bbox": [
+            67.56112320560412,
+            51.43911628311811,
+            67.56295085313286,
+            51.442373491215285
+          ],
+          "boundaries": [],
+          "boundaries_truncated": false,
+          "score_semantics": "Uncalibrated class-1 RF sampling score; not flood probability"
+        },
+        "scope": "analysis_domain",
+        "boundary": null,
+        "domain_cells": 48,
+        "valid_cells": 48,
+        "valid_area_m2": 43200.0,
+        "classes": [
+          {
+            "class_id": 1,
+            "name": "Very low",
+            "lower_bound": 0.0,
+            "upper_bound": 0.27129247784614563,
+            "lower_inclusive": true,
+            "upper_inclusive": true,
+            "colour": "#ffffb2",
+            "pixel_count": 11,
+            "area_m2": 9900.0,
+            "share_valid_area": 0.22916666666666666
+          },
+          {
+            "class_id": 2,
+            "name": "Low",
+            "lower_bound": 0.27129247784614563,
+            "upper_bound": 0.39317576587200165,
+            "lower_inclusive": false,
+            "upper_inclusive": true,
+            "colour": "#fecc5c",
+            "pixel_count": 9,
+            "area_m2": 8100.0,
+            "share_valid_area": 0.1875
+          },
+          {
+            "class_id": 3,
+            "name": "Moderate",
+            "lower_bound": 0.39317576587200165,
+            "upper_bound": 0.6003410220146179,
+            "lower_inclusive": false,
+            "upper_inclusive": true,
+            "colour": "#fd8d3c",
+            "pixel_count": 7,
+            "area_m2": 6300.0,
+            "share_valid_area": 0.14583333333333334
+          },
+          {
+            "class_id": 4,
+            "name": "High",
+            "lower_bound": 0.6003410220146179,
+            "upper_bound": 0.7396336495876312,
+            "lower_inclusive": false,
+            "upper_inclusive": true,
+            "colour": "#f03b20",
+            "pixel_count": 10,
+            "area_m2": 9000.0,
+            "share_valid_area": 0.20833333333333334
+          },
+          {
+            "class_id": 5,
+            "name": "Very high",
+            "lower_bound": 0.7396336495876312,
+            "upper_bound": 1.0,
+            "lower_inclusive": false,
+            "upper_inclusive": true,
+            "colour": "#bd0026",
+            "pixel_count": 11,
+            "area_m2": 9900.0,
+            "share_valid_area": 0.22916666666666666
+          }
+        ],
+        "high_very_high_share": 0.4375,
+        "city": "oral",
+        "class_share": {
+          "very_low": 0.22916666666666666,
+          "low": 0.1875,
+          "moderate": 0.14583333333333334,
+          "high": 0.20833333333333334,
+          "very_high": 0.22916666666666666
+        },
+        "shap_status": "available",
+        "shap_statistics": {
+          "scope": "analysis_domain",
+          "boundary_id": null,
+          "domain_cells": 48,
+          "valid_cells": 48,
+          "valid_area_m2": 43200.0,
+          "mean_base": 0.5403226216634115,
+          "mean_score": 0.5050112207730612,
+          "features": [
+            {
+              "feature_id": "test_signal",
+              "signed_mean": -0.004504580050706863,
+              "mean_absolute": 0.20168635745843252,
+              "unit": "class_1_rf_score"
+            },
+            {
+              "feature_id": "test_aux",
+              "signed_mean": -0.030806767210985225,
+              "mean_absolute": 0.07541472433755796,
+              "unit": "class_1_rf_score"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

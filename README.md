@@ -109,4 +109,13 @@ TG-20 shared-pipeline integration and the Atyrau real pilot are documented in [d
 
 ### TG-24 PostgreSQL/PostGIS
 
-Versioned schema, safe TG-22 ingestion, administrative point queries and SHAP/class statistics: [setup and architecture](docs/tg24-postgis.md), [verification and benchmark](docs/tg24-verification.md). After preparing a private .env, initialize with: docker compose run --build --rm migrate. FastAPI remains TG-25.
+Versioned schema, safe TG-22 ingestion, administrative point queries and SHAP/class statistics: [setup and architecture](docs/tg24-postgis.md), [verification and benchmark](docs/tg24-verification.md). After preparing a private .env, initialize with: docker compose run --build --rm migrate.
+
+### TG-25 FastAPI
+
+Read-only versioned Cities, Summary, pixel SHAP Explain, Compare and GeoTIFF Export:
+[API contract and setup](docs/tg25-api.md), [verification](docs/tg25-verification.md),
+[TG-26–31 handoff](docs/tg25-handoff.md). Start locally with
+`uvicorn src.api.main:app --host 127.0.0.1 --port 8000 --no-access-log` after setting a
+private SELECT-only `FLOOD_API_DATABASE_URL`. Compose: `docker compose --profile api up --build -d api`.
+No real RF results are available yet; the default API reports their absence.

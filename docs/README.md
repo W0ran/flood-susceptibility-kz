@@ -32,3 +32,9 @@
 
 - [Architecture, migrations, ingestion and TG-25/TG-26 contract](tg24-postgis.md)
 - [Verification, benchmark and technical audit](tg24-verification.md)
+
+## TG-25 FastAPI
+
+- [Architecture, endpoint contracts and setup](tg25-api.md)
+- [Tests, HTTP benchmark and final audit](tg25-verification.md)
+- [TG-26–31 handoff contracts](tg25-handoff.md)
