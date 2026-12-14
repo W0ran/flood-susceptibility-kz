@@ -16,6 +16,8 @@ from .errors import APIError, error_response
 from .rasters import RasterStore
 from .routers import health, router
 from .schemas import ErrorResponse
+from .tiles.routers import router as tiles_router
+from .tiles.service import TileService
 
 
 def create_app(settings=None, database=None):
@@ -26,9 +28,14 @@ def create_app(settings=None, database=None):
     async def lifespan(instance):
         database.open()
         try:
+            if settings.database_url.get_secret_value():
+                instance.state.tile_service.start()
             yield
         finally:
-            database.close()
+            try:
+                instance.state.tile_service.close()
+            finally:
+                database.close()
 
     app = FastAPI(
         title="Flood Susceptibility KZ",
@@ -40,6 +47,7 @@ def create_app(settings=None, database=None):
     )
     app.state.settings, app.state.database = settings, database
     app.state.rasters = RasterStore(settings)
+    app.state.tile_service = TileService(settings, app.state.rasters)
 
     @app.middleware("http")
     async def request_id(request: Request, call_next):
@@ -56,7 +64,7 @@ def create_app(settings=None, database=None):
             response = error_response(request, 500, "internal_error", "Internal server error")
         response.headers["X-Request-ID"] = request.state.request_id
         response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Cache-Control"] = "no-store"
+        response.headers.setdefault("Cache-Control", "no-store")
         return response
 
     @app.exception_handler(APIError)
@@ -73,13 +81,14 @@ def create_app(settings=None, database=None):
 
     app.include_router(health)
     app.include_router(router)
+    app.include_router(tiles_router)
     if settings.cors_origins:
         # Outer layer also supplies CORS headers on safe error responses.
         app.add_middleware(
             CORSMiddleware,
             allow_origins=settings.cors_origins,
             allow_methods=["GET"],
-            allow_headers=["Accept", "Content-Type"],
+            allow_headers=["Accept", "Content-Type", "If-None-Match"],
             allow_credentials=False,
             expose_headers=[
                 "X-Request-ID",
@@ -89,6 +98,8 @@ def create_app(settings=None, database=None):
                 "X-Run-ID",
                 "X-Model-ID",
                 "X-Classification-ID",
+                "X-Tile-Cache",
+                "X-Grid-SHA256",
             ],
         )
     return app

@@ -38,3 +38,9 @@
 - [Architecture, endpoint contracts and setup](tg25-api.md)
 - [Tests, HTTP benchmark and final audit](tg25-verification.md)
 - [TG-26–31 handoff contracts](tg25-handoff.md)
+
+## TG-26 Tile Server
+
+- [XYZ, TileJSON, layers, legend, caching and setup](tg26-tile-server.md)
+- [Verification, benchmark and security audit](tg26-verification.md)
+- [TG-28 Web GIS and TG-32 Layers handoff](tg26-handoff.md)

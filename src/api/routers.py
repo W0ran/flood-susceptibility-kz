@@ -34,6 +34,7 @@ def live():
 @health.get("/ready", tags=["Operations"])
 def ready(request: Request):
     request.app.state.database.ready()
+    request.app.state.tile_service.ready()
     return {"status": "ready"}
 
 
