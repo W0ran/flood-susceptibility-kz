@@ -1,0 +1,9 @@
+# TG-25 runtime; no fitted model is loaded by the API.
+fastapi==0.168.0
+uvicorn==0.56.0
+pydantic-settings==2.16.4
+psycopg_pool==3.3.4
+psycopg[binary]>=3.2,<4.0
+rasterio>=1.4,<2.0
+pyproj>=3.6,<4.0
+numpy>=1.26,<3.0

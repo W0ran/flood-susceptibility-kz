@@ -26,6 +26,12 @@ Low-fidelity wireframes (grey boxes, no data) were replaced by high-fidelity moc
 
 ## Planned API (draft)
 
+TG-25 implements the versioned contract documented in
+[docs/tg25-api.md](../docs/tg25-api.md). The examples below remain historical UX
+mockups: their Astana and illustrative scores are not accepted city results.
+The canonical MVP cities are Petropavl, Oral, Kulsary and Atyrau. Tiles and PDF
+generation remain separate work; default real-result queries never return mock data.
+
 The web client talks to a FastAPI service. Draft contracts used in the mockups:
 
 ```http

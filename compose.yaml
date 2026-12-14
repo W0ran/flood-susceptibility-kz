@@ -31,5 +31,39 @@ services:
     depends_on:
       db:
         condition: service_healthy
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    profiles: [api]
+    environment:
+      FLOOD_API_DATABASE_URL: ${FLOOD_API_DATABASE_URL:-}
+      FLOOD_API_RASTER_ROOTS: ${FLOOD_API_RASTER_ROOTS:-[]}
+      FLOOD_API_CORS_ORIGINS: ${FLOOD_API_CORS_ORIGINS:-[]}
+      FLOOD_API_ALLOW_SYNTHETIC: "false"
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    volumes:
+      - type: bind
+        source: ${API_ARTIFACTS_DIR:-./artifacts}
+        target: /artifacts
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 3
+    restart: unless-stopped
 volumes:
   postgis_data:

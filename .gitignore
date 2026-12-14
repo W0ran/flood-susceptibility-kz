@@ -60,3 +60,6 @@ local/
 dump.sql
 dump-*.sql
 *.dump.sql
+.coverage
+coverage.xml
+htmlcov/
