@@ -1,0 +1,57 @@
+{
+  "tilejson": "3.0.0",
+  "name": "petropavl: classes",
+  "description": null,
+  "version": "1.0.0",
+  "attribution": null,
+  "template": null,
+  "legend": "/api/v1/tiles/petropavl/legend?run_id=synthetic-large-utm42&data_kind=synthetic_test",
+  "scheme": "xyz",
+  "tiles": [
+    "/tiles/petropavl/{z}/{x}/{y}.png?run_id=synthetic-large-utm42&data_kind=synthetic_test&layer=classes&tile_size=256"
+  ],
+  "vector_layers": null,
+  "grids": null,
+  "data": null,
+  "minzoom": 0,
+  "maxzoom": 18,
+  "fillzoom": null,
+  "bounds": [
+    67.56112320560412,
+    50.337673516256224,
+    69.3292679033117,
+    51.45071987924798
+  ],
+  "center": [
+    68.44519555445791,
+    50.8941966977521,
+    0
+  ],
+  "contract_version": "tg26-v1",
+  "result_version": {
+    "city": "petropavl",
+    "run_id": "synthetic-large-utm42",
+    "data_kind": "synthetic_test",
+    "model_id": "c05bcc96f0257106caa0c3f8f3d9a0f6318d5a6c825b39052d823e8e5aa0b5bb",
+    "split_id": "691935643424639f74fc16d5cca14ea28490afa5671f015b2841d97d49b14b91",
+    "grid_id": "synthetic-large-utm42",
+    "grid_sha256": "930c94398da6ba0f7074c37bca0347d28f77a1a0e5f37a2041228fe5c3db2cab",
+    "classification_id": "4cc502113084c7a5b19e160ebefa1325528197715da0d82337693a44de613b33",
+    "output_space": "class_1_rf_score",
+    "bbox": [
+      67.56112320560412,
+      50.337673516256224,
+      69.3292679033117,
+      51.45071987924798
+    ],
+    "boundaries": [],
+    "boundaries_truncated": false,
+    "score_semantics": "Uncalibrated class-1 RF sampling score; not flood probability"
+  },
+  "layer": "classes",
+  "tile_size": 256,
+  "crs": "EPSG:3857",
+  "unit": "susceptibility_class",
+  "resampling": "nearest",
+  "overview_policy": "nearest COG overviews"
+}

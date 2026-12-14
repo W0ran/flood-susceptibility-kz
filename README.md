@@ -119,3 +119,11 @@ Read-only versioned Cities, Summary, pixel SHAP Explain, Compare and GeoTIFF Exp
 `uvicorn src.api.main:app --host 127.0.0.1 --port 8000 --no-access-log` after setting a
 private SELECT-only `FLOOD_API_DATABASE_URL`. Compose: `docker compose --profile api up --build -d api`.
 No real RF results are available yet; the default API reports their absence.
+
+### TG-26 Tile Server
+
+Versioned XYZ PNG tiles, TileJSON, registered layer metadata and five-class legend
+are integrated into the same FastAPI service. See [tile contracts and setup](docs/tg26-tile-server.md),
+[verification and cold/warm HTTP benchmarks](docs/tg26-verification.md), and
+[TG-28/TG-32 handoff](docs/tg26-handoff.md). Real results remain the default;
+tile URLs are pinned to the selected immutable run. The server never accepts a client raster URL.
