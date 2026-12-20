@@ -53,3 +53,59 @@ jobs:
         run: python -m pytest -q --cov=src/api --cov-report=term-missing --cov-fail-under=70
       - name: API image including native raster runtime
         run: docker build -f docker/api.Dockerfile -t flood-api-ci .
+  web:
+    runs-on: ubuntu-latest
+    services:
+      postgis:
+        image: postgis/postgis:16-3.5@sha256:94146ac37bc61e2322f88016056c5920729cb8c64c8542ed590af8fc2abdac07
+        env:
+          POSTGRES_DB: flood_web_test
+          POSTGRES_PASSWORD: synthetic-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d flood_web_test"
+          --health-interval 3s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+          cache-dependency-path: src/web/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install browser and integration dependencies
+        run: |
+          pip install -r requirements.txt
+          npm ci --prefix src/web
+      - name: Frontend typecheck, lint, unit tests and production build
+        run: npm run verify --prefix src/web
+      - name: Frontend formatting and dependency audit
+        run: |
+          npm run format:check --prefix src/web
+          npm audit --prefix src/web --audit-level=high
+      - name: Install browser engines
+        working-directory: src/web
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Real HTTP browser E2E with disposable synthetic PostGIS
+        env:
+          PGPASSWORD: synthetic-ci-only
+          TG28_TEST_DATABASE_URL: host=localhost port=5432 dbname=flood_web_test user=postgres
+          TG28_ALLOW_SCHEMA_RESET: synthetic_test_only
+          TG28_RUN_BROWSER_E2E: '1'
+          TG28_SCREENSHOT_DIR: browser-artifacts/screenshots
+          TG28_BROWSER_REPORT: browser-artifacts/benchmark-synthetic.json
+        run: |
+          mkdir -p src/web/browser-artifacts
+          python -m pytest tests/web -q
+      - name: Frontend production image
+        run: docker build -f docker/web.Dockerfile -t flood-web-ci .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tg28-browser-verification
+          path: |
+            src/web/browser-artifacts
+            src/web/test-results

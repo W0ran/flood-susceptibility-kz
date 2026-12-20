@@ -8,3 +8,14 @@
 !src/storage/**
 **/__pycache__/
 **/*.pyc
+!docker/
+!docker/web.nginx.conf
+!src/web/
+!src/web/**
+src/web/node_modules/
+src/web/dist/
+src/web/dist-synthetic/
+src/web/test-results/
+src/web/playwright-report/
+src/web/coverage/
+src/web/.env*

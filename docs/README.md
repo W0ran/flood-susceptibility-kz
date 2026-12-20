@@ -44,3 +44,9 @@
 - [XYZ, TileJSON, layers, legend, caching and setup](tg26-tile-server.md)
 - [Verification, benchmark and security audit](tg26-verification.md)
 - [TG-28 Web GIS and TG-32 Layers handoff](tg26-handoff.md)
+
+## TG-28 Web GIS
+
+- [Web GIS architecture and startup](tg28-web-gis.md)
+- [Verification, browser benchmark and screenshots](tg28-verification.md)
+- [Handoff](tg28-handoff.md)

@@ -10,6 +10,7 @@ from psycopg_pool import PoolTimeout, TooManyRequests
 from starlette.exceptions import HTTPException
 from starlette.middleware.cors import CORSMiddleware
 
+from .boundary_map import router as boundary_map_router
 from .config import Settings
 from .database import Database
 from .errors import APIError, error_response
@@ -82,6 +83,7 @@ def create_app(settings=None, database=None):
     app.include_router(health)
     app.include_router(router)
     app.include_router(tiles_router)
+    app.include_router(boundary_map_router)
     if settings.cors_origins:
         # Outer layer also supplies CORS headers on safe error responses.
         app.add_middleware(

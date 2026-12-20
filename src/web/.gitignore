@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-synthetic/
+test-results/
+playwright-report/
+coverage/
+browser-artifacts/
+.env.local
+.env.*.local

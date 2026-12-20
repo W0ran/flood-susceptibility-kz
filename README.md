@@ -127,3 +127,5 @@ are integrated into the same FastAPI service. See [tile contracts and setup](doc
 [verification and cold/warm HTTP benchmarks](docs/tg26-verification.md), and
 [TG-28/TG-32 handoff](docs/tg26-handoff.md). Real results remain the default;
 tile URLs are pinned to the selected immutable run. The server never accepts a client raster URL.
+
+TG-28 Web GIS: React/TypeScript/Leaflet/Vite in src/web. See [architecture and launch](docs/tg28-web-gis.md), [verification](docs/tg28-verification.md) and [handoff](docs/tg28-handoff.md). Default real results only; no mock fallback.

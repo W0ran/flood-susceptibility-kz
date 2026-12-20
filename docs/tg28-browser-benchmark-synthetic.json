@@ -1,0 +1,273 @@
+{
+  "notice": "SYNTHETIC SOFTWARE BENCHMARK; not production performance or real city predictions",
+  "measured_at_utc": "2026-12-17T07:22:59.084Z",
+  "browser": "160.0.8195.19",
+  "viewport": [
+    1440,
+    900
+  ],
+  "device_scale_factor": 1,
+  "concurrency": 1,
+  "rounds": 5,
+  "warmup": 0,
+  "basemap": "disabled; external OSM network excluded",
+  "timing": "navigation start to in-page MutationObserver mark after catalogue, pinned metadata, district summaries, loaded fonts and all initial Leaflet PNG images complete; observed_ms separately includes Playwright polling overhead",
+  "server_cache": "already exercised by preceding browser tests; OS filesystem cache retained; no cold-storage claim",
+  "acceptance": "each in-page readiness and external observed maximum <=3000ms and HTTP errors=0; all 20 loads required",
+  "percentile": "nearest rank",
+  "scenes": [
+    {
+      "run_id": "synthetic-web-petropavl",
+      "city": "petropavl",
+      "shape": [
+        1024,
+        1024
+      ],
+      "crs": "EPSG:32642",
+      "point": [
+        69.17500000000001,
+        54.870000000000005
+      ]
+    },
+    {
+      "run_id": "synthetic-web-oral",
+      "city": "oral",
+      "shape": [
+        1024,
+        1024
+      ],
+      "crs": "EPSG:32639",
+      "point": [
+        51.370000000000005,
+        51.255
+      ]
+    },
+    {
+      "run_id": "synthetic-web-kulsary",
+      "city": "kulsary",
+      "shape": [
+        1024,
+        1024
+      ],
+      "crs": "EPSG:32640",
+      "point": [
+        54.02,
+        46.955
+      ]
+    },
+    {
+      "run_id": "synthetic-web-atyrau",
+      "city": "atyrau",
+      "shape": [
+        1024,
+        1024
+      ],
+      "crs": "EPSG:32639",
+      "point": [
+        51.895,
+        47.12
+      ]
+    }
+  ],
+  "results": [
+    {
+      "city": "petropavl",
+      "loads": 5,
+      "median_ms": 1132.4,
+      "p95_ms": 1199.2,
+      "maximum_ms": 1199.2,
+      "over_3s": 0,
+      "errors": 0
+    },
+    {
+      "city": "oral",
+      "loads": 5,
+      "median_ms": 1047.4,
+      "p95_ms": 1108.9,
+      "maximum_ms": 1108.9,
+      "over_3s": 0,
+      "errors": 0
+    },
+    {
+      "city": "kulsary",
+      "loads": 5,
+      "median_ms": 995.2,
+      "p95_ms": 1069.9,
+      "maximum_ms": 1069.9,
+      "over_3s": 0,
+      "errors": 0
+    },
+    {
+      "city": "atyrau",
+      "loads": 5,
+      "median_ms": 1008.3,
+      "p95_ms": 1070.5,
+      "maximum_ms": 1070.5,
+      "over_3s": 0,
+      "errors": 0
+    }
+  ],
+  "samples": [
+    {
+      "city": "petropavl",
+      "scenario": "first-measured-browser-context",
+      "elapsed_ms": 1077.1,
+      "observed_ms": 1573.8,
+      "tile_responses": 12,
+      "errors": 0
+    },
+    {
+      "city": "petropavl",
+      "scenario": "warm-server-fresh-browser-context",
+      "elapsed_ms": 1199.2,
+      "observed_ms": 1576.4,
+      "tile_responses": 12,
+      "errors": 0
+    },
+    {
+      "city": "petropavl",
+      "scenario": "warm-server-fresh-browser-context",
+      "elapsed_ms": 1132.4,
+      "observed_ms": 1591.8,
+      "tile_responses": 12,
+      "errors": 0
+    },
+    {
+      "city": "petropavl",
+      "scenario": "warm-server-fresh-browser-context",
+      "elapsed_ms": 1160.6,
+      "observed_ms": 1519.7,
+      "tile_responses": 12,
+      "errors": 0
+    },
+    {
+      "city": "petropavl",
+      "scenario": "warm-server-fresh-browser-context",
+      "elapsed_ms": 1031.6,
+      "observed_ms": 1463,
+      "tile_responses": 12,
+      "errors": 0
+    },
+    {
+      "city": "oral",
+      "scenario": "first-measured-browser-context",
+      "elapsed_ms": 1063.7,
+      "observed_ms": 1496.9,
+      "tile_responses": 12,
+      "errors": 0
+    },
+    {
+      "city": "oral",
+      "scenario": "warm-server-fresh-browser-context",
+      "elapsed_ms": 1108.9,
+      "observed_ms": 1541.3,
+      "tile_responses": 12,
+      "errors": 0
+    },
+    {
+      "city": "oral",
+      "scenario": "warm-server-fresh-browser-context",
+      "elapsed_ms": 1047.4,
+      "observed_ms": 1465.2,
+      "tile_responses": 12,
+      "errors": 0
+    },
+    {
+      "city": "oral",
+      "scenario": "warm-server-fresh-browser-context",
+      "elapsed_ms": 954.8,
+      "observed_ms": 1436.5,
+      "tile_responses": 12,
+      "errors": 0
+    },
+    {
+      "city": "oral",
+      "scenario": "warm-server-fresh-browser-context",
+      "elapsed_ms": 992.2,
+      "observed_ms": 1411.8,
+      "tile_responses": 12,
+      "errors": 0
+    },
+    {
+      "city": "kulsary",
+      "scenario": "first-measured-browser-context",
+      "elapsed_ms": 1004,
+      "observed_ms": 1423.9,
+      "tile_responses": 9,
+      "errors": 0
+    },
+    {
+      "city": "kulsary",
+      "scenario": "warm-server-fresh-browser-context",
+      "elapsed_ms": 995.2,
+      "observed_ms": 1417.6,
+      "tile_responses": 9,
+      "errors": 0
+    },
+    {
+      "city": "kulsary",
+      "scenario": "warm-server-fresh-browser-context",
+      "elapsed_ms": 988.2,
+      "observed_ms": 1467.9,
+      "tile_responses": 9,
+      "errors": 0
+    },
+    {
+      "city": "kulsary",
+      "scenario": "warm-server-fresh-browser-context",
+      "elapsed_ms": 979.6,
+      "observed_ms": 1437.7,
+      "tile_responses": 9,
+      "errors": 0
+    },
+    {
+      "city": "kulsary",
+      "scenario": "warm-server-fresh-browser-context",
+      "elapsed_ms": 1069.9,
+      "observed_ms": 1483,
+      "tile_responses": 9,
+      "errors": 0
+    },
+    {
+      "city": "atyrau",
+      "scenario": "first-measured-browser-context",
+      "elapsed_ms": 1070.5,
+      "observed_ms": 1466.5,
+      "tile_responses": 9,
+      "errors": 0
+    },
+    {
+      "city": "atyrau",
+      "scenario": "warm-server-fresh-browser-context",
+      "elapsed_ms": 1009.6,
+      "observed_ms": 1440.9,
+      "tile_responses": 9,
+      "errors": 0
+    },
+    {
+      "city": "atyrau",
+      "scenario": "warm-server-fresh-browser-context",
+      "elapsed_ms": 993.8,
+      "observed_ms": 1396.6,
+      "tile_responses": 9,
+      "errors": 0
+    },
+    {
+      "city": "atyrau",
+      "scenario": "warm-server-fresh-browser-context",
+      "elapsed_ms": 1008.3,
+      "observed_ms": 1464.2,
+      "tile_responses": 9,
+      "errors": 0
+    },
+    {
+      "city": "atyrau",
+      "scenario": "warm-server-fresh-browser-context",
+      "elapsed_ms": 997.1,
+      "observed_ms": 1469.9,
+      "tile_responses": 9,
+      "errors": 0
+    }
+  ],
+  "passes_3s_maximum": true
+}

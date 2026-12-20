@@ -2,7 +2,11 @@
 
 Taiga: #13 «UX-макеты и кликабельный прототип в Figma».
 
-High-fidelity mockups of the key user scenarios. Mockups use illustrative data. A clickable Figma prototype is in progress; the link will be added here.
+High-fidelity mockups of the key user scenarios. Mockups use illustrative data.
+The user supplied the newer [clickable Figma prototype](https://www.figma.com/proto/ZAWMqxjQgOVDQ0QztaaMMo/Untitled?node-id=4-59557&scaling=scale-down&page-id=1%3A2)
+on 16 December 2026. Its white-header city map is the primary design source for
+TG-28; the PNGs below preserve the earlier TG-13 iteration. Scientific results
+and percentages shown in either prototype remain illustrative.
 
 ## Scenario 1 (resident): "Is my district at risk, and why?"
 
