@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { Location } from "./geocoder";
 import L from "leaflet";
 import { cityBounds } from "./config";
 import type { CityId } from "./contracts";
@@ -11,6 +12,8 @@ type Props = {
   snapshot: Snapshot | null;
   language: Language;
   basemap: boolean;
+  target?: Location;
+  focus: boolean;
   onPoint: (lat: number, lon: number) => void;
   onTiles: (state: TileState) => void;
   selectedDistrict: number | null;
@@ -22,6 +25,8 @@ export default function MapView({
   snapshot,
   language,
   basemap,
+  target,
+  focus,
   onPoint,
   onTiles,
   selectedDistrict,
@@ -29,7 +34,7 @@ export default function MapView({
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
-  const marker = useRef<L.CircleMarker | null>(null);
+
   const pointHandler = useRef(onPoint);
   const tileHandler = useRef(onTiles);
   const [basemapError, setBasemapError] = useState(false);
@@ -69,14 +74,6 @@ export default function MapView({
         .addTo(instance);
     }
     instance.on("click", (event: L.LeafletMouseEvent) => {
-      marker.current?.remove();
-      marker.current = L.circleMarker(event.latlng, {
-        radius: 8,
-        color: "#ffffff",
-        weight: 3,
-        fillColor: "#2563eb",
-        fillOpacity: 1,
-      }).addTo(instance);
       pointHandler.current(event.latlng.lat, event.latlng.lng);
     });
     const observer = new ResizeObserver(() =>
@@ -87,7 +84,6 @@ export default function MapView({
       observer.disconnect();
       instance.remove();
       map.current = null;
-      marker.current = null;
     };
   }, [basemap]);
 
@@ -101,8 +97,7 @@ export default function MapView({
   useEffect(() => {
     const instance = map.current;
     if (!instance) return;
-    marker.current?.remove();
-    marker.current = null;
+
     instance.setMinZoom(metadata?.minzoom ?? 0);
     instance.setMaxZoom(metadata?.maxzoom ?? 18);
     const bounds = L.latLngBounds([south, west], [north, east]);
@@ -136,6 +131,30 @@ export default function MapView({
     };
   }, [city, metadata, template, west, south, east, north]);
 
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || !target || Math.abs(target.lat) > 85.05112878) return;
+    const at = L.latLng(target.lat, target.lon);
+    if (focus)
+      instance.setView(
+        at,
+        Math.min(instance.getMaxZoom(), Math.max(16, instance.getZoom())),
+        { animate: false },
+      );
+    const dot = L.circleMarker(at, {
+      className: "location-marker",
+      radius: 8,
+      color: "#fff",
+      weight: 3,
+      fillColor: "#172743",
+      fillOpacity: 1,
+      interactive: false,
+      pane: "markerPane",
+    }).addTo(instance);
+    return () => {
+      dot.remove();
+    };
+  }, [target, focus, metadata, basemap]);
   const boundaries = snapshot?.boundaries || null;
   useEffect(() => {
     const instance = map.current;

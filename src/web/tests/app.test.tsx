@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import App from "../app/App";
-import { emptyCities, response, serveFixture } from "./fixtures";
+import { emptyCities, response, serveFixture, version } from "./fixtures";
 
 vi.mock("../app/MapView", () => ({
   default: function MockMap({ onTiles }: { onTiles: (state: string) => void }) {
@@ -103,5 +103,77 @@ describe("city map application integration", () => {
     );
     expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
     expect(screen.queryByText("secret")).not.toBeInTheDocument();
+  });
+});
+
+describe("point search integration", () => {
+  it.each(["network", "version", "position", "kind"])(
+    "never shows a score after a %s error",
+    async (reason) => {
+      start();
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) => {
+          if (!url.includes("/explain?")) return serveFixture(url);
+          if (reason === "network") throw new Error("private network message");
+          return response({
+            version: {
+              ...version,
+              run_id: reason === "version" ? "wrong" : version.run_id,
+              data_kind: reason === "kind" ? "real" : version.data_kind,
+            },
+            lat: reason === "position" ? 54.5 : 54.8,
+            lon: 69.1,
+            row: 1,
+            column: 1,
+            score: 0.2,
+            class_id: 1,
+            class_name: "synthetic",
+            boundary_status: "outside",
+            boundaries: [],
+          });
+        }),
+      );
+      const { container } = render(<App configuration={configuration} />);
+      await screen.findByText("1 · Very low");
+      const field = screen.getByRole("textbox");
+      await userEvent.type(field, "54.8, 69.1{Enter}");
+      expect(
+        await screen.findByText(/Could not retrieve the source cell/),
+      ).toBeVisible();
+      expect(container.querySelector(".point-card strong")).toBeNull();
+      expect(document.body).not.toHaveTextContent("private network message");
+    },
+  );
+  it("aborts a pending address on city change and keeps address text local", async () => {
+    start();
+    let pending: AbortSignal | undefined;
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, options: RequestInit) => {
+        calls.push(url);
+        if (!url.includes("/geocoder/")) return serveFixture(url);
+        pending = options.signal!;
+        return new Promise<Response>((_, reject) =>
+          pending!.addEventListener("abort", () =>
+            reject(new Error("aborted")),
+          ),
+        );
+      }),
+    );
+    render(<App configuration={configuration} />);
+    await screen.findByText("1 · Very low");
+    await userEvent.type(
+      screen.getByRole("textbox"),
+      "Private Street 21{Enter}",
+    );
+    expect(await screen.findByText("Searching…")).toBeVisible();
+    expect(pending?.aborted).toBe(false);
+    await userEvent.click(screen.getByRole("button", { name: "oral" }));
+    expect(pending?.aborted).toBe(true);
+    expect(calls.join(" ")).not.toContain("Private");
+    expect(location.href).not.toContain("Private");
+    expect(screen.getByRole("textbox")).toHaveValue("");
   });
 });

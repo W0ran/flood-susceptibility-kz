@@ -1,0 +1,75 @@
+{
+  "criteria": "Заранее заданный город + запрос. Считается только первый результат в пределах рамки города, та же улица (допускаются локализованные названия, инициалы и сокращения) и точный дом с литерой. Пусто, другая улица, другой номер, центр улицы или ошибка — 0. Порог 9/10. Замены запрещены. Точность геопозиции в метрах отдельно не оценивается.",
+  "cases": [
+    {
+      "city": "petropavl",
+      "language": "ru",
+      "query": "ул. Пушкина, 86",
+      "place": "Университет Козыбаева",
+      "source": "https://www.ku.edu.kz/ru/page/view?id=303"
+    },
+    {
+      "city": "petropavl",
+      "language": "kk",
+      "query": "Қазақстан Конституциясы көшесі, 23",
+      "place": "Акимат города",
+      "source": "https://www.gov.kz/org/sko-petropavl/press/article/details/53649"
+    },
+    {
+      "city": "petropavl",
+      "language": "ru",
+      "query": "ул. Конституции Казахстана, 48",
+      "place": "Историко-краеведческий музей",
+      "source": "https://visit.sko.kz/page/read/SeveroKazahstanskij_istorikokraevedcheskij_muzej.html?lang=ru"
+    },
+    {
+      "city": "petropavl",
+      "language": "ru",
+      "query": "улица Конституции Казахстана, 58",
+      "place": "Акимат СКО",
+      "source": "https://www.gov.kz/org/sko?directionId=4983&lang=ru"
+    },
+    {
+      "city": "oral",
+      "language": "kk",
+      "query": "Н. Назарбаев даңғылы, 162",
+      "place": "Университет Махамбета",
+      "source": "https://wku.edu.kz/kk/component/contact/contact/1"
+    },
+    {
+      "city": "oral",
+      "language": "ru",
+      "query": "проспект Н. Назарбаева, 179",
+      "place": "Акимат ЗКО",
+      "source": "https://www.gov.kz/org/bko?lang=ru&parentId=59739"
+    },
+    {
+      "city": "atyrau",
+      "language": "ru",
+      "query": "ул. Айтеке би, 77",
+      "place": "Акимат области",
+      "source": "https://gov.kz/org/atyrau"
+    },
+    {
+      "city": "atyrau",
+      "language": "kk",
+      "query": "Студенттер даңғылы, 1",
+      "place": "Университет Досмухамедова",
+      "source": "https://asu.edu.kz/upload/content/pdf/zhatakkhana/%D0%9A%D0%9E%D0%9F%D0%98%D0%AF%20690.2%20%20%D0%BE%D1%82%2015.10.21%20%D0%96%D0%B0%D1%82%D0%B0%D2%9B%D1%85%D0%B0%D0%BD%D0%B0%D2%93%D0%B0%20%D0%BE%D1%80%D0%BD%D0%B0%D0%BB%D0%B0%D1%81%D1%82%D1%8B%D1%80%D1%83.pdf#page=1"
+    },
+    {
+      "city": "atyrau",
+      "language": "kk",
+      "query": "Баймұханов көшесі, 45А",
+      "place": "Университет нефти и газа",
+      "source": "https://aogu.edu.kz/erasmus/buk_ruen.pdf#page=6"
+    },
+    {
+      "city": "kulsary",
+      "language": "kk",
+      "query": "Махамбет даңғылы, 26",
+      "place": "Маслихат Жылыойского района",
+      "source": "https://www.gov.kz/org/maslihat-zhylyoy-district/contacts?lang=kk"
+    }
+  ]
+}

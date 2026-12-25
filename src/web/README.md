@@ -1,6 +1,18 @@
 # FloodMap KZ Web GIS
 
-React / TypeScript / Leaflet / Vite, TG-28.
+React / TypeScript / Leaflet / Vite, TG-28 and TG-29.
+
+From the repository root with Docker Desktop running, use
+`pwsh -NoProfile -File ./start-floodmap.ps1` and open
+[the local map](http://127.0.0.1:8129/). This starts a separate real-only
+stack with an empty results catalogue on first launch. Address search uses
+bundled OpenStreetMap and Overture Maps indexes. Enter WGS84 latitude, longitude
+or a street and house number and press Enter.
+
+[Search, data licences and startup](../../docs/tg29-address-search.md) ·
+[Search verification](../../docs/tg29-verification.md)
+
+## Frontend development
 
 ```powershell
 npm ci
