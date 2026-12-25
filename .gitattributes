@@ -1,2 +1,5 @@
 # Migration checksums must remain identical across Windows and Linux checkouts.
 src/storage/migrations/*.sql text eol=lf
+src/web/** text=auto eol=lf
+src/web/public/geocoder/*.gz binary
+docs/tg29-*.json text eol=lf

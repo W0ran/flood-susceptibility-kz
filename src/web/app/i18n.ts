@@ -1,5 +1,20 @@
 export type Language = "en" | "ru" | "kk";
 const en = {
+  search: "Search",
+  placeholder: "Address or coordinates",
+  hint: "Street and house number or latitude, longitude",
+  addresses: "Addresses",
+  areas: "Districts",
+  chooseDistrict: "Select a district",
+  notFound: "Address not found",
+  checkAddress: "Check the city, spelling and house number.",
+  invalidPoint: "Use latitude (−90…90), longitude (−180…180).",
+  searching: "Searching…",
+  searchFailed: "Could not load the address index. Check your connection.",
+  explainFailed: "Could not retrieve the source cell. Try again.",
+  polar: "This latitude is outside the map projection.",
+  refine: "First 10 matches. Add the house number to refine.",
+  clear: "Clear search",
   geometryUnavailable:
     "District outlines are unavailable. Use the district list to select statistics.",
   noTestResults: "Test results are not available for this city",
@@ -92,6 +107,21 @@ const en = {
 };
 type Messages = typeof en;
 const ru: Messages = {
+  search: "Найти",
+  placeholder: "Адрес или координаты",
+  hint: "Улица и дом или широта, долгота",
+  addresses: "Адреса",
+  areas: "Районы",
+  chooseDistrict: "Выбрать район",
+  notFound: "Адрес не найден",
+  checkAddress: "Проверьте город, название улицы и номер дома.",
+  invalidPoint: "Введите широту (−90…90), затем долготу (−180…180).",
+  searching: "Поиск…",
+  searchFailed: "Не удалось загрузить адреса. Проверьте соединение.",
+  explainFailed: "Не удалось получить данные ячейки. Повторите запрос.",
+  polar: "Эту широту нельзя показать на карте.",
+  refine: "Первые 10 совпадений. Уточните номер дома.",
+  clear: "Очистить поиск",
   geometryUnavailable:
     "Контуры районов недоступны. Статистику можно выбрать в списке районов.",
   noTestResults: "Тестовых результатов для этого города нет",
@@ -182,6 +212,21 @@ const ru: Messages = {
   class5: "Очень высокая",
 };
 const kk: Messages = {
+  search: "Іздеу",
+  placeholder: "Мекенжай немесе координаттар",
+  hint: "Көше мен үй немесе ендік, бойлық",
+  addresses: "Мекенжайлар",
+  areas: "Аудандар",
+  chooseDistrict: "Ауданды таңдау",
+  notFound: "Мекенжай табылмады",
+  checkAddress: "Қаланы, көше атауын және үй нөмірін тексеріңіз.",
+  invalidPoint: "Ендікті (−90…90), содан кейін бойлықты (−180…180) енгізіңіз.",
+  searching: "Іздеу жүріп жатыр…",
+  searchFailed: "Мекенжайлар жүктелмеді. Байланысты тексеріңіз.",
+  explainFailed: "Ұяшық деректері алынбады. Қайталап көріңіз.",
+  polar: "Бұл ендікті картада көрсету мүмкін емес.",
+  refine: "Алғашқы 10 нәтиже. Үй нөмірін нақтылаңыз.",
+  clear: "Іздеуді тазалау",
   geometryUnavailable:
     "Аудан контурлары қолжетімсіз. Статистиканы аудан тізімінен таңдаңыз.",
   noTestResults: "Бұл қала үшін тест нәтижелері жоқ",

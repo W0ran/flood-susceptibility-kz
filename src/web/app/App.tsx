@@ -7,7 +7,9 @@ import {
   useRef,
   useState,
 } from "react";
-import { ApiClient, sameVersion } from "./api";
+import { Search } from "./Search";
+import type { Location } from "./geocoder";
+import { ApiClient, ApiFailure, sameVersion } from "./api";
 import {
   cityNames,
   readSelection,
@@ -49,7 +51,9 @@ function MapApplication({
   });
   const [point, setPoint] = useState<{
     key: string;
-    status: "loading" | "ready" | "error";
+    status: "loading" | "ready" | "error" | "missing" | "empty";
+    target: Location;
+    focus: boolean;
     value: PointResult | null;
   } | null>(null);
   const pointRequest = useRef<AbortController | null>(null);
@@ -68,7 +72,13 @@ function MapApplication({
   const version = snapshot?.summary.version;
   const key = version
     ? `${version.city}:${version.data_kind}:${version.run_id}:${version.grid_sha256}:${snapshot.boundaryVersion}`
-    : selection.city;
+    : JSON.stringify([
+        selection.city,
+        selection.run,
+        selection.kind,
+        selection.boundaryVersion,
+        result.status,
+      ]);
   const tileState = tiles.key === key ? tiles.status : "loading";
   const phase =
     catalogue.status === "error" || result.status === "error"
@@ -102,6 +112,8 @@ function MapApplication({
 
   useEffect(() => {
     const pop = () => {
+      pointRequest.current?.abort();
+      setPoint(null);
       try {
         setSelection(readSelection(window.location.search, configuration));
       } catch {
@@ -129,6 +141,7 @@ function MapApplication({
 
   const update = useCallback((next: Selection): void => {
     pointRequest.current?.abort();
+    setPoint(null);
     history.pushState(null, "", selectionUrl(next));
     setSelection(next);
   }, []);
@@ -141,26 +154,48 @@ function MapApplication({
     [selection, update],
   );
 
-  const onPoint = useCallback(
-    (lat: number, lon: number): void => {
-      if (!version || !snapshot?.tileUrl) return;
+  const clearPoint = useCallback(() => {
+    pointRequest.current?.abort();
+    setPoint(null);
+  }, []);
+  const locate = useCallback(
+    (target: Location, focus = true) => {
       pointRequest.current?.abort();
+      const { lat, lon } = target;
+      const base = { key, target, focus, value: null };
+      if (!version || !snapshot) {
+        setPoint({ ...base, status: phase === "empty" ? "empty" : "error" });
+        return;
+      }
       const controller = new AbortController();
       pointRequest.current = controller;
-      setPoint({ key, status: "loading", value: null });
+      setPoint({ ...base, status: "loading" });
       api
         .point(version, lat, lon, snapshot.boundaryVersion, controller.signal)
         .then((value) => {
           if (controller.signal.aborted || !sameVersion(version, value.version))
             return;
-          setPoint({ key, status: "ready", value });
+          setPoint({ ...base, status: "ready", value });
         })
-        .catch(() => {
+        .catch((error: unknown) => {
           if (!controller.signal.aborted)
-            setPoint({ key, status: "error", value: null });
+            setPoint({
+              ...base,
+              status:
+                error instanceof ApiFailure && error.status === 404
+                  ? "missing"
+                  : "error",
+            });
         });
     },
-    [api, version, snapshot, key],
+    [api, key, version, snapshot, phase],
+  );
+  const onPoint = useCallback(
+    (lat: number, lon: number) => {
+      if (version && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180)
+        locate({ lat, lon }, false);
+    },
+    [locate, version],
   );
 
   const onTiles = useCallback(
@@ -243,6 +278,16 @@ function MapApplication({
       </div>
       <main className="map-layout">
         <aside className="city-panel" id="city-panel" aria-label={t.city}>
+          <Search
+            key={key}
+            city={selection.city}
+            language={language}
+            districts={snapshot?.districts ?? []}
+            onDistrict={onDistrict}
+            locate={locate}
+            clear={clearPoint}
+            disabled={phase === "loading"}
+          />
           <section className="city-selector">
             <h1>{t.city}</h1>
             <div className="city-buttons">
@@ -456,6 +501,8 @@ function MapApplication({
               language={language}
               basemap={configuration.basemapEnabled}
               onPoint={onPoint}
+              target={currentPoint?.target}
+              focus={currentPoint?.focus ?? false}
               onTiles={onTiles}
               selectedDistrict={selection.boundaryId}
               onDistrict={onDistrict}
@@ -467,7 +514,7 @@ function MapApplication({
               <span role="status">{t.loading}</span>
             </div>
           )}
-          {phase === "empty" && (
+          {phase === "empty" && !currentPoint && (
             <section className="state-card empty-card" role="status">
               <span className="state-symbol" aria-hidden="true">
                 i
@@ -482,7 +529,7 @@ function MapApplication({
               </p>
             </section>
           )}
-          {phase === "error" && (
+          {phase === "error" && !currentPoint && (
             <Failure
               error={catalogue.error || result.error}
               language={language}
@@ -532,6 +579,21 @@ function MapApplication({
                 ×
               </button>
               <h2>{t.point}</h2>
+              <div className="location-detail">
+                {currentPoint.target.address && (
+                  <div>
+                    {currentPoint.target.address} ·{" "}
+                    {cityNames[selection.city][language]}
+                  </div>
+                )}
+                <span>
+                  {currentPoint.target.lat.toFixed(6)},{" "}
+                  {currentPoint.target.lon.toFixed(6)}
+                </span>
+              </div>
+              {Math.abs(currentPoint.target.lat) > 85.05112878 && (
+                <p>{t.polar}</p>
+              )}
               {currentPoint.status === "loading" ? (
                 <p role="status">{t.pointLoading}</p>
               ) : currentPoint.value ? (
@@ -546,16 +608,19 @@ function MapApplication({
                         maximumFractionDigits: 4,
                       }).format(currentPoint.value.score)}
                     </dd>
-                    <dt>{t.coordinates}</dt>
-                    <dd>
-                      {currentPoint.value.lat.toFixed(5)},{" "}
-                      {currentPoint.value.lon.toFixed(5)}
-                    </dd>
                   </dl>
                   <p>{t.scoreNote}</p>
                 </>
               ) : (
-                <p>{t.pointUnavailable}</p>
+                <p role="status">
+                  {currentPoint.status === "empty"
+                    ? selection.kind === "real"
+                      ? t.noResults
+                      : t.noTestResults
+                    : currentPoint.status === "missing"
+                      ? t.pointUnavailable
+                      : t.explainFailed}
+                </p>
               )}
             </section>
           )}
