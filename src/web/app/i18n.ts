@@ -68,7 +68,7 @@ const en = {
   zoomOut: "Zoom out",
   mapLabel: "Interactive city map",
   pointHint:
-    "Click the map to inspect the class and RF score for one source cell.",
+    "Click the map to see the class, RF score and factor contributions for a source cell.",
   point: "Selected point",
   pointLoading: "Reading the source cell…",
   pointUnavailable: "No point result is available here.",
@@ -175,12 +175,13 @@ const ru: Messages = {
   zoomOut: "Отдалить",
   mapLabel: "Интерактивная карта города",
   pointHint:
-    "Нажмите на карту, чтобы увидеть класс и RF score конкретной исходной ячейки.",
+    "Нажмите на карту, чтобы увидеть класс, балл RF и вклад факторов в выбранной ячейке.",
   point: "Выбранная точка",
   pointLoading: "Чтение исходной ячейки…",
   pointUnavailable: "В этой точке результат недоступен.",
   pointScore: "RF sampling score",
-  scoreNote: "Некалиброванный score, не вероятность будущего паводка.",
+  scoreNote:
+    "Балл не откалиброван и не показывает вероятность будущего паводка.",
   pointClass: "Класс подверженности",
   coordinates: "Координаты",
   close: "Закрыть",
@@ -280,12 +281,13 @@ const kk: Messages = {
   zoomOut: "Алыстату",
   mapLabel: "Қаланың интерактивті картасы",
   pointHint:
-    "Бастапқы ұяшықтың класын және RF score мәнін көру үшін картаны басыңыз.",
+    "Ұяшықтың класын, RF балын және факторлардың үлесін көру үшін картаны басыңыз.",
   point: "Таңдалған нүкте",
   pointLoading: "Бастапқы ұяшық оқылуда…",
   pointUnavailable: "Бұл нүктеде нәтиже қолжетімсіз.",
   pointScore: "RF sampling score",
-  scoreNote: "Калибрленбеген score; болашақ тасқынның ықтималдығы емес.",
+  scoreNote:
+    "Бал калибрленбеген және болашақ тасқынның ықтималдығын көрсетпейді.",
   pointClass: "Бейімділік класы",
   coordinates: "Координаттар",
   close: "Жабу",
@@ -319,6 +321,9 @@ const kk: Messages = {
 export const messages: Record<Language, Messages> = { en, ru, kk };
 
 export function storedLanguage(): Language {
+  const requested = new URLSearchParams(window.location.search).get("lang");
+  if (requested === "ru" || requested === "kk" || requested === "en")
+    return requested;
   try {
     const value = localStorage.getItem("floodmap-language");
     if (value === "en" || value === "ru" || value === "kk") return value;

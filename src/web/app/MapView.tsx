@@ -135,6 +135,9 @@ export default function MapView({
     const instance = map.current;
     if (!instance || !target || Math.abs(target.lat) > 85.05112878) return;
     const at = L.latLng(target.lat, target.lon);
+    instance.invalidateSize({ animate: false });
+    if (!focus && !instance.getBounds().contains(at))
+      instance.panTo(at, { animate: false });
     if (focus)
       instance.setView(
         at,
@@ -179,6 +182,7 @@ export default function MapView({
         layer.on("click", (event: L.LeafletMouseEvent) => {
           L.DomEvent.stopPropagation(event.originalEvent);
           choose();
+          pointHandler.current(event.latlng.lat, event.latlng.lng);
         });
         layer.on("add", () => {
           if (!(layer instanceof L.Path)) return;

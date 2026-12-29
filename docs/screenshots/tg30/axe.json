@@ -1,0 +1,458 @@
+[
+  {
+    "state": "demo",
+    "locale": "en",
+    "passes": 15,
+    "incomplete": [
+      [
+        "label-content-name-mismatch",
+        [
+          [
+            [
+              ".close-point"
+            ],
+            "Fix any of the following:\n  Unable to determine if the visible text is part of the accessible name"
+          ]
+        ]
+      ]
+    ],
+    "violations": [],
+    "proof": {
+      "fg": "rgb(70, 85, 106)",
+      "bg": "rgb(244, 246, 249)",
+      "contrast": 7.00768074058031,
+      "visible": true,
+      "top": [
+        "SPAN.",
+        "SPAN.",
+        "SPAN."
+      ]
+    },
+    "button": "- button \"Close\": ×"
+  },
+  {
+    "state": "demo",
+    "locale": "kk",
+    "passes": 15,
+    "incomplete": [
+      [
+        "label-content-name-mismatch",
+        [
+          [
+            [
+              ".close-point"
+            ],
+            "Fix any of the following:\n  Unable to determine if the visible text is part of the accessible name"
+          ]
+        ]
+      ]
+    ],
+    "violations": [],
+    "proof": {
+      "fg": "rgb(70, 85, 106)",
+      "bg": "rgb(244, 246, 249)",
+      "contrast": 7.00768074058031,
+      "visible": true,
+      "top": [
+        "SPAN.",
+        "SPAN.",
+        "SPAN."
+      ]
+    },
+    "button": "- button \"Жабу\": ×"
+  },
+  {
+    "state": "demo",
+    "locale": "ru",
+    "passes": 15,
+    "incomplete": [
+      [
+        "label-content-name-mismatch",
+        [
+          [
+            [
+              ".close-point"
+            ],
+            "Fix any of the following:\n  Unable to determine if the visible text is part of the accessible name"
+          ]
+        ]
+      ]
+    ],
+    "violations": [],
+    "proof": {
+      "fg": "rgb(70, 85, 106)",
+      "bg": "rgb(244, 246, 249)",
+      "contrast": 7.00768074058031,
+      "visible": true,
+      "top": [
+        "SPAN.",
+        "SPAN.",
+        "SPAN."
+      ]
+    },
+    "button": "- button \"Закрыть\": ×"
+  },
+  {
+    "state": "expanded",
+    "locale": "en",
+    "passes": 17,
+    "incomplete": [
+      [
+        "label-content-name-mismatch",
+        [
+          [
+            [
+              ".close-point"
+            ],
+            "Fix any of the following:\n  Unable to determine if the visible text is part of the accessible name"
+          ]
+        ]
+      ]
+    ],
+    "violations": [],
+    "proof": {
+      "fg": "rgb(70, 85, 106)",
+      "bg": "rgb(244, 246, 249)",
+      "contrast": 7.00768074058031,
+      "visible": true,
+      "top": [
+        "SPAN.",
+        "SPAN.",
+        "SPAN."
+      ]
+    },
+    "button": "- button \"Close\": ×"
+  },
+  {
+    "state": "expanded",
+    "locale": "kk",
+    "passes": 17,
+    "incomplete": [
+      [
+        "label-content-name-mismatch",
+        [
+          [
+            [
+              ".close-point"
+            ],
+            "Fix any of the following:\n  Unable to determine if the visible text is part of the accessible name"
+          ]
+        ]
+      ]
+    ],
+    "violations": [],
+    "proof": {
+      "fg": "rgb(70, 85, 106)",
+      "bg": "rgb(244, 246, 249)",
+      "contrast": 7.00768074058031,
+      "visible": true,
+      "top": [
+        "SPAN.",
+        "SPAN.",
+        "SPAN."
+      ]
+    },
+    "button": "- button \"Жабу\": ×"
+  },
+  {
+    "state": "expanded",
+    "locale": "ru",
+    "passes": 17,
+    "incomplete": [
+      [
+        "label-content-name-mismatch",
+        [
+          [
+            [
+              ".close-point"
+            ],
+            "Fix any of the following:\n  Unable to determine if the visible text is part of the accessible name"
+          ]
+        ]
+      ]
+    ],
+    "violations": [],
+    "proof": {
+      "fg": "rgb(70, 85, 106)",
+      "bg": "rgb(244, 246, 249)",
+      "contrast": 7.00768074058031,
+      "visible": true,
+      "top": [
+        "SPAN.",
+        "SPAN.",
+        "SPAN."
+      ]
+    },
+    "button": "- button \"Закрыть\": ×"
+  },
+  {
+    "state": "address missing",
+    "locale": "en",
+    "passes": 11,
+    "incomplete": [
+      [
+        "color-contrast",
+        [
+          [
+            [
+              ".location-detail > span"
+            ],
+            "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+          ],
+          [
+            [
+              "p[role=\"status\"]"
+            ],
+            "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+          ]
+        ]
+      ],
+      [
+        "label-content-name-mismatch",
+        [
+          [
+            [
+              ".close-point"
+            ],
+            "Fix any of the following:\n  Unable to determine if the visible text is part of the accessible name"
+          ]
+        ]
+      ]
+    ],
+    "violations": [],
+    "proof": {
+      "fg": "rgb(70, 85, 106)",
+      "bg": "rgb(244, 246, 249)",
+      "contrast": 7.00768074058031,
+      "visible": true,
+      "top": [
+        "SPAN.",
+        "SPAN.",
+        "SPAN."
+      ]
+    },
+    "button": "- button \"Close\": ×"
+  },
+  {
+    "state": "address missing",
+    "locale": "kk",
+    "passes": 11,
+    "incomplete": [
+      [
+        "color-contrast",
+        [
+          [
+            [
+              ".location-detail > span"
+            ],
+            "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+          ]
+        ]
+      ],
+      [
+        "label-content-name-mismatch",
+        [
+          [
+            [
+              ".close-point"
+            ],
+            "Fix any of the following:\n  Unable to determine if the visible text is part of the accessible name"
+          ]
+        ]
+      ]
+    ],
+    "violations": [],
+    "proof": {
+      "fg": "rgb(70, 85, 106)",
+      "bg": "rgb(244, 246, 249)",
+      "contrast": 7.00768074058031,
+      "visible": true,
+      "top": [
+        "SPAN.",
+        "SPAN.",
+        "SPAN."
+      ]
+    },
+    "button": "- button \"Жабу\": ×"
+  },
+  {
+    "state": "address missing",
+    "locale": "ru",
+    "passes": 11,
+    "incomplete": [
+      [
+        "color-contrast",
+        [
+          [
+            [
+              ".location-detail > span"
+            ],
+            "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+          ]
+        ]
+      ],
+      [
+        "label-content-name-mismatch",
+        [
+          [
+            [
+              ".close-point"
+            ],
+            "Fix any of the following:\n  Unable to determine if the visible text is part of the accessible name"
+          ]
+        ]
+      ]
+    ],
+    "violations": [],
+    "proof": {
+      "fg": "rgb(70, 85, 106)",
+      "bg": "rgb(244, 246, 249)",
+      "contrast": 7.00768074058031,
+      "visible": true,
+      "top": [
+        "SPAN.",
+        "SPAN.",
+        "SPAN."
+      ]
+    },
+    "button": "- button \"Закрыть\": ×"
+  },
+  {
+    "state": "real empty",
+    "locale": "en",
+    "passes": 11,
+    "incomplete": [
+      [
+        "color-contrast",
+        [
+          [
+            [
+              ".location-detail > div"
+            ],
+            "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+          ],
+          [
+            [
+              ".location-detail > span"
+            ],
+            "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+          ]
+        ]
+      ],
+      [
+        "label-content-name-mismatch",
+        [
+          [
+            [
+              ".close-point"
+            ],
+            "Fix any of the following:\n  Unable to determine if the visible text is part of the accessible name"
+          ]
+        ]
+      ]
+    ],
+    "violations": [],
+    "proof": {
+      "fg": "rgb(70, 85, 106)",
+      "bg": "rgb(244, 246, 249)",
+      "contrast": 7.00768074058031,
+      "visible": true,
+      "top": [
+        "SPAN.",
+        "SPAN.",
+        "SPAN."
+      ]
+    },
+    "button": "- button \"Close\": ×"
+  },
+  {
+    "state": "real empty",
+    "locale": "kk",
+    "passes": 11,
+    "incomplete": [
+      [
+        "color-contrast",
+        [
+          [
+            [
+              ".location-detail > div"
+            ],
+            "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+          ],
+          [
+            [
+              ".location-detail > span"
+            ],
+            "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+          ]
+        ]
+      ],
+      [
+        "label-content-name-mismatch",
+        [
+          [
+            [
+              ".close-point"
+            ],
+            "Fix any of the following:\n  Unable to determine if the visible text is part of the accessible name"
+          ]
+        ]
+      ]
+    ],
+    "violations": [],
+    "proof": {
+      "fg": "rgb(70, 85, 106)",
+      "bg": "rgb(244, 246, 249)",
+      "contrast": 7.00768074058031,
+      "visible": true,
+      "top": [
+        "SPAN.",
+        "SPAN.",
+        "SPAN."
+      ]
+    },
+    "button": "- button \"Жабу\": ×"
+  },
+  {
+    "state": "real empty",
+    "locale": "ru",
+    "passes": 11,
+    "incomplete": [
+      [
+        "color-contrast",
+        [
+          [
+            [
+              ".location-detail > span"
+            ],
+            "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+          ]
+        ]
+      ],
+      [
+        "label-content-name-mismatch",
+        [
+          [
+            [
+              ".close-point"
+            ],
+            "Fix any of the following:\n  Unable to determine if the visible text is part of the accessible name"
+          ]
+        ]
+      ]
+    ],
+    "violations": [],
+    "proof": {
+      "fg": "rgb(70, 85, 106)",
+      "bg": "rgb(244, 246, 249)",
+      "contrast": 7.00768074058031,
+      "visible": true,
+      "top": [
+        "SPAN.",
+        "SPAN.",
+        "SPAN."
+      ]
+    },
+    "button": "- button \"Закрыть\": ×"
+  }
+]

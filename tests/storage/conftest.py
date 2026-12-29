@@ -17,6 +17,10 @@ from src.storage.database import connect, migrate
 
 @pytest.fixture(scope="session")
 def bundles(tmp_path_factory):
+    return make_bundles(tmp_path_factory)
+
+
+def make_bundles(tmp_path_factory, *, origin=None):
     with pytest.MonkeyPatch.context() as patch:
         patch.syspath_prepend(str(Path(__file__).parents[1] / "model"))
         rf = importlib.import_module("test_random_forest")
@@ -24,6 +28,15 @@ def bundles(tmp_path_factory):
         maps = importlib.import_module("test_susceptibility_maps")
         root = tmp_path_factory.mktemp("SYNTHETIC-TG24")
         kwargs, config = rf.inputs.__wrapped__()
+        grid = kwargs["layers"]["test_signal"].transform
+        if origin is not None:
+            x, y = origin
+            kwargs["xs"] = [v + (x - grid.c) for v in kwargs["xs"]]
+            kwargs["ys"] = [v + (y - grid.f) for v in kwargs["ys"]]
+            grid = grid.translation(x - grid.c, y - grid.f) @ grid
+            kwargs["layers"] = {
+                key: replace(layer, transform=grid) for key, layer in kwargs["layers"].items()
+            }
         kwargs["labels"][::7] = 1 - kwargs["labels"][::7]
         config = replace(config, param_grid={"n_estimators": [31], "max_depth": [2]})
         path = rf.write_synthetic_config(root, kwargs, config)
@@ -52,7 +65,7 @@ def bundles(tmp_path_factory):
                     "zone_id": "synthetic-north",
                     "city_id": "petropavl",
                     "kind": "polygon",
-                    "geometry": mapping(box(400000, 5699820, 400120, 5700000)),
+                    "geometry": mapping(box(*(grid @ (0, 6)), *(grid @ (4, 0)))),
                 }
             ],
             zones_crs="EPSG:32642",

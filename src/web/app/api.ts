@@ -73,8 +73,45 @@ export class ApiClient {
       });
       if (!response.ok) {
         const requestId = response.headers.get("X-Request-ID") || "";
+        let code = "http_error";
+        if (
+          path === "/api/v1/explain" &&
+          [404, 409].includes(response.status) &&
+          response.body
+        ) {
+          const reader = response.body.getReader();
+          try {
+            const decoder = new TextDecoder();
+            let text = "";
+            while (text.length < 4096) {
+              const { done, value } = await reader.read();
+              if (done) {
+                const parsed = z
+                  .object({
+                    error: z.object({
+                      code: z.enum([
+                        "nodata",
+                        "outside_coverage",
+                        "no_results",
+                        "explanation_unavailable",
+                      ]),
+                    }),
+                  })
+                  .safeParse(JSON.parse(text + decoder.decode()));
+                if (parsed.success) code = parsed.data.error.code;
+                break;
+              }
+              if (value.byteLength > 4096) break;
+              text += decoder.decode(value, { stream: true });
+            }
+          } catch {
+            if (controller.signal.aborted) throw new ApiFailure("timeout");
+          } finally {
+            await reader.cancel();
+          }
+        }
         throw new ApiFailure(
-          "http_error",
+          code,
           response.status,
           /^[a-f0-9]{32}$/.test(requestId) ? requestId : "",
         );
@@ -110,6 +147,8 @@ export class ApiClient {
     } catch (error) {
       if (signal.aborted) throw new DOMException("Aborted", "AbortError");
       if (error instanceof ApiFailure) throw error;
+      if (error instanceof SyntaxError)
+        throw new ApiFailure("invalid_response");
       throw new ApiFailure(
         controller.signal.aborted ? "timeout" : "network_error",
       );
@@ -266,7 +305,11 @@ export class ApiClient {
       signal,
     );
     assertVersion(version, value.version);
-    if (value.lat !== lat || value.lon !== lon)
+    if (
+      value.lat !== lat ||
+      value.lon !== lon ||
+      value.boundaries.some((b) => b.version !== boundaryVersion)
+    )
       throw new ApiFailure("invalid_response");
     return value;
   }

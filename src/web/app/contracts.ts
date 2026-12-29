@@ -47,6 +47,7 @@ export const citiesSchema = z
       status: z.enum(["available", "no_results"]),
       results: z.array(versionSchema).max(20),
       results_truncated: z.boolean(),
+      shap_run_ids: z.array(identifier).max(20).optional(),
     }),
   )
   .length(4)
@@ -128,18 +129,75 @@ export const tileJsonSchema = z.object({
   resampling: z.literal("nearest"),
   overview_policy: z.string(),
 });
-export const pointSchema = z.object({
-  version: versionSchema,
-  lat: finite.min(-90).max(90),
-  lon: finite.min(-180).max(180),
-  row: z.number().int().nonnegative(),
-  column: z.number().int().nonnegative(),
-  score: share,
-  class_id: z.number().int().min(1).max(5),
-  class_name: z.string().max(128),
-  boundary_status: z.string().max(64),
-  boundaries: z.array(boundarySchema).max(200),
+const factorName = z
+  .string()
+  .min(1)
+  .max(256)
+  .refine((name) => name.trim().length > 0);
+const factorSchema = z.object({
+  name: factorName,
+  shap: finite,
+  importance: finite.nonnegative(),
+  share_percent: finite.min(0).max(100),
+  unit: z.literal("class_1_rf_score"),
+  value: finite.nullable().optional(),
+  value_unit: z.string().max(128).nullable().optional(),
 });
+
+export const pointSchema = z
+  .object({
+    feature_order: z.array(factorName).min(1).max(2048),
+    factors: z.array(factorSchema).min(1).max(2048),
+    base_value: share,
+    additivity_error: finite.nonnegative(),
+    additivity_tolerance: finite.nonnegative(),
+    version: versionSchema,
+    lat: finite.min(-90).max(90),
+    lon: finite.min(-180).max(180),
+    row: z.number().int().nonnegative(),
+    column: z.number().int().nonnegative(),
+    score: share,
+    class_id: z.number().int().min(1).max(5),
+    class_name: z.string().max(128),
+    boundary_status: z.enum([
+      "not_requested",
+      "missing_boundaries",
+      "ambiguous",
+      "boundary",
+      "inside",
+      "outside",
+    ]),
+    boundaries: z.array(boundarySchema).max(200),
+  })
+  .refine((point) => {
+    const { factors, feature_order: order } = point;
+    if (order.length !== factors.length || new Set(order).size !== order.length)
+      return false;
+    const total = factors.reduce((sum, f) => sum + Math.abs(f.shap), 0);
+    if (
+      !Number.isFinite(total) ||
+      factors.some(
+        (f, i) =>
+          f.name !== order[i] ||
+          f.importance !== Math.abs(f.shap) ||
+          Math.abs(
+            f.share_percent - (total ? (100 * f.importance) / total : 0),
+          ) > 1e-9,
+      )
+    )
+      return false;
+    const residual = Math.abs(
+      point.base_value +
+        factors.reduce((sum, f) => sum + f.shap, 0) -
+        point.score,
+    );
+    const rounding = Number.EPSILON * (factors.length + 3) * (1 + total);
+    return (
+      point.additivity_error <= point.additivity_tolerance &&
+      Math.abs(residual - point.additivity_error) <= rounding &&
+      residual <= point.additivity_tolerance + rounding
+    );
+  });
 export type CityId = z.infer<typeof cityIdSchema>;
 export type DataKind = z.infer<typeof kindSchema>;
 export type Boundary = z.infer<typeof boundarySchema>;

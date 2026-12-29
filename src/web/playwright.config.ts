@@ -28,7 +28,7 @@ export default defineConfig({
     },
     {
       name: "firefox",
-      testMatch: /(basic|search)\.spec\.ts/,
+      testMatch: /(basic|search|explanation)\.spec\.ts/,
       use: {
         ...devices["Desktop Firefox"],
         viewport: { width: 1440, height: 900 },
@@ -36,7 +36,7 @@ export default defineConfig({
     },
     {
       name: "webkit",
-      testMatch: /(basic|search)\.spec\.ts/,
+      testMatch: /(basic|search|explanation)\.spec\.ts/,
       use: {
         ...devices["Desktop Safari"],
         viewport: { width: 1440, height: 900 },

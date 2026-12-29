@@ -39,7 +39,12 @@ def load_fixtures(name: str, path: Path) -> Any:
 tile_fixtures = load_fixtures("tg28_tile_fixtures", Path(__file__).parents[1] / "tiles/conftest.py")
 legacy = tile_fixtures.legacy
 storage = legacy.storage
-bundles = legacy.bundles
+
+
+@pytest.fixture(scope="session")
+def bundles(tmp_path_factory: Any) -> dict:
+    x, y = Transformer.from_crs(4326, 32642, always_xy=True).transform(69.1326474, 54.8783972)
+    return storage.make_bundles(tmp_path_factory, origin=(round(x) - 105, round(y) + 165))
 
 
 def register_web_scene(

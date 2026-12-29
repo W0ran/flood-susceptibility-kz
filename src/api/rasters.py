@@ -123,6 +123,32 @@ class RasterStore:
                     self.cache.popitem(last=False)
         return path
 
+    def feature_value(self, source, grid, query, cell, context):
+        if not all(isinstance(source.get(key), str) for key in ("path", "sha256")):
+            return None
+        path = Path(source["path"])
+        if (
+            not path.is_absolute()
+            or ".." in path.parts
+            or not any(path.is_relative_to(root) for root in self.settings.raster_roots)
+        ):
+            return None
+        try:
+            uri = path.as_uri()
+            verified = self.path(uri)
+            asset = {
+                "bundle": "factor",
+                "sha256": source["sha256"],
+                "uri": uri,
+                "size_bytes": verified.stat().st_size,
+            }
+            value, row, column = self.pixel(asset, grid, query.lon, query.lat, context)
+        except (APIError, OSError, ValueError):
+            return None
+        if cell != (row, column):
+            raise unavailable()
+        return value
+
     def pixel(self, asset, grid, longitude, latitude, context=None):
         context = context if context is not None else {}
         path = self.verified_path(asset, context)

@@ -1,0 +1,23 @@
+services:
+  web:
+    build:
+      args:
+        VITE_ENABLE_SYNTHETIC_TESTS: "true"
+        VITE_BASEMAP_ENABLED: "false"
+  synthetic:
+    build:
+      context: .
+      dockerfile: docker/tg30.Dockerfile
+    profiles: [tools]
+    environment:
+      PGHOST: db
+      PGDATABASE: flood30_demo
+      PGUSER: tg30_owner
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      FLOOD_DATABASE_URL: host=db dbname=flood30_demo
+    volumes:
+      - type: bind
+        source: ./local/tg30-demo-artifacts
+        target: /artifacts
+        bind:
+          create_host_path: false

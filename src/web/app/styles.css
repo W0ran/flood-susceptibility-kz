@@ -698,50 +698,6 @@ code {
 .basemap-notice {
   bottom: 105px;
 }
-.point-card {
-  position: absolute;
-  top: 130px;
-  right: 20px;
-  width: 280px;
-  padding: 20px;
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 4px 20px #17274325;
-  z-index: 420;
-}
-.point-card h2 {
-  margin-bottom: 10px;
-}
-.point-card > strong {
-  color: #1d4ed8;
-  font-size: 18px;
-}
-.point-card dl {
-  font-size: 12px;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 8px;
-  margin-top: 14px;
-}
-.point-card dd {
-  margin: 0;
-  font-weight: 600;
-}
-.point-card dt {
-  color: #647184;
-}
-.point-card p {
-  font-size: 11px;
-  color: #647184;
-  margin-top: 12px;
-}
-.close-point {
-  position: absolute;
-  right: 9px;
-  top: 7px;
-  font-size: 20px;
-  padding: 2px 6px;
-}
 .about-dialog {
   width: min(520px, calc(100% - 32px));
   border: 1px solid #dce3ed;
@@ -892,10 +848,6 @@ code {
   }
   .map-tools {
     right: 12px;
-  }
-  .point-card {
-    right: 12px;
-    width: min(280px, calc(100% - 24px));
   }
   .state-card {
     padding: 20px;
@@ -1067,10 +1019,6 @@ code {
   padding: 8px 12px;
   margin: 6px 4px;
 }
-.point-card {
-  max-height: calc(100% - 155px);
-  overflow: auto;
-}
 .location-detail {
   font-size: 12px;
   background: #f4f6f9;
@@ -1091,12 +1039,7 @@ code {
   .search-popup {
     max-height: 30dvh;
   }
-  .point-card {
-    top: auto;
-    bottom: 26px;
-    left: 10px;
-    max-height: 36%;
-    width: calc(100% - 72px);
-    padding: 12px;
-  }
+}
+.empty-card {
+  pointer-events: none;
 }

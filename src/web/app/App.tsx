@@ -8,7 +8,9 @@ import {
   useState,
 } from "react";
 import { Search } from "./Search";
-import type { Location } from "./geocoder";
+import { coordinates, type Location } from "./geocoder";
+import { ExplanationPanel } from "./ExplanationPanel";
+import { failureReason, type PointState } from "./explanation";
 import { ApiClient, ApiFailure, sameVersion } from "./api";
 import {
   cityNames,
@@ -18,15 +20,9 @@ import {
   type Runtime,
   type Selection,
 } from "./config";
-import type { CityId, PointResult } from "./contracts";
+import type { CityId } from "./contracts";
 import { About, Failure, Identity, LegendList, Statistics } from "./components";
-import {
-  className,
-  messages,
-  percent,
-  storedLanguage,
-  type Language,
-} from "./i18n";
+import { messages, percent, storedLanguage, type Language } from "./i18n";
 import type { TileState } from "./MapView";
 import { districtVersions } from "./model";
 import { useCities, useSnapshot } from "./use-data";
@@ -49,13 +45,20 @@ function MapApplication({
     key: "",
     status: "loading",
   });
-  const [point, setPoint] = useState<{
-    key: string;
-    status: "loading" | "ready" | "error" | "missing" | "empty";
-    target: Location;
-    focus: boolean;
-    value: PointResult | null;
-  } | null>(null);
+  const [point, setPoint] = useState<PointState | null>(null);
+  const [demo] = useState(() => {
+    const hash = window.location.hash;
+    if (
+      initial.kind !== "synthetic_test" ||
+      initial.run !== "synthetic-maps-v1" ||
+      initial.city !== "petropavl" ||
+      !hash.startsWith("#demo=")
+    )
+      return null;
+    const location = coordinates(hash.slice(6));
+    return location === "invalid" ? null : location;
+  });
+  const demoOpened = useRef(false);
   const pointRequest = useRef<AbortController | null>(null);
   const t = messages[language];
   const api = useMemo(
@@ -71,7 +74,18 @@ function MapApplication({
       : null;
   const version = snapshot?.summary.version;
   const key = version
-    ? `${version.city}:${version.data_kind}:${version.run_id}:${version.grid_sha256}:${snapshot.boundaryVersion}`
+    ? JSON.stringify([
+        version.city,
+        version.data_kind,
+        version.run_id,
+        version.model_id,
+        version.split_id,
+        version.grid_id,
+        version.grid_sha256,
+        version.classification_id,
+        version.output_space,
+        snapshot.boundaryVersion,
+      ])
     : JSON.stringify([
         selection.city,
         selection.run,
@@ -140,6 +154,7 @@ function MapApplication({
   useEffect(() => () => pointRequest.current?.abort(), [key]);
 
   const update = useCallback((next: Selection): void => {
+    demoOpened.current = true;
     pointRequest.current?.abort();
     setPoint(null);
     history.pushState(null, "", selectionUrl(next));
@@ -175,12 +190,25 @@ function MapApplication({
         .then((value) => {
           if (controller.signal.aborted || !sameVersion(version, value.version))
             return;
+          const entry = snapshot.summary.classes[value.class_id - 1];
+          if (
+            !entry ||
+            entry.name !== value.class_name ||
+            (entry.lower_inclusive
+              ? value.score < entry.lower_bound
+              : value.score <= entry.lower_bound) ||
+            (entry.upper_inclusive
+              ? value.score > entry.upper_bound
+              : value.score >= entry.upper_bound)
+          )
+            throw new ApiFailure("invalid_response");
           setPoint({ ...base, status: "ready", value });
         })
         .catch((error: unknown) => {
           if (!controller.signal.aborted)
             setPoint({
               ...base,
+              reason: failureReason(error),
               status:
                 error instanceof ApiFailure && error.status === 404
                   ? "missing"
@@ -190,19 +218,41 @@ function MapApplication({
     },
     [api, key, version, snapshot, phase],
   );
+  useEffect(() => {
+    if (
+      demo &&
+      !demoOpened.current &&
+      version &&
+      version.data_kind === "synthetic_test" &&
+      version.run_id === initial.run &&
+      version.city === initial.city
+    ) {
+      demoOpened.current = true;
+      locate(demo);
+    }
+  }, [demo, version, initial, locate]);
   const onPoint = useCallback(
     (lat: number, lon: number) => {
-      if (version && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180)
+      if (
+        phase !== "loading" &&
+        lat >= -90 &&
+        lat <= 90 &&
+        lon >= -180 &&
+        lon <= 180
+      )
         locate({ lat, lon }, false);
     },
-    [locate, version],
+    [locate, phase],
   );
 
   const onTiles = useCallback(
     (status: TileState) => setTiles({ key, status }),
     [key],
   );
-  const reload = (): void => setRetry((value) => value + 1);
+  const reload = (): void => {
+    clearPoint();
+    setRetry((value) => value + 1);
+  };
   const availableBoundaries = version ? districtVersions(version) : [];
   const rankable =
     snapshot?.districts.filter(
@@ -565,66 +615,23 @@ function MapApplication({
               )}
             </div>
           )}
-          {currentPoint && (
-            <section className="point-card" aria-label={t.point}>
-              <button
-                className="close-point"
-                type="button"
-                aria-label={t.close}
-                onClick={() => {
-                  pointRequest.current?.abort();
-                  setPoint(null);
-                }}
-              >
-                ×
-              </button>
-              <h2>{t.point}</h2>
-              <div className="location-detail">
-                {currentPoint.target.address && (
-                  <div>
-                    {currentPoint.target.address} ·{" "}
-                    {cityNames[selection.city][language]}
-                  </div>
-                )}
-                <span>
-                  {currentPoint.target.lat.toFixed(6)},{" "}
-                  {currentPoint.target.lon.toFixed(6)}
-                </span>
-              </div>
-              {Math.abs(currentPoint.target.lat) > 85.05112878 && (
-                <p>{t.polar}</p>
-              )}
-              {currentPoint.status === "loading" ? (
-                <p role="status">{t.pointLoading}</p>
-              ) : currentPoint.value ? (
-                <>
-                  <strong>
-                    {className(currentPoint.value.class_id, language)}
-                  </strong>
-                  <dl>
-                    <dt>{t.pointScore}</dt>
-                    <dd>
-                      {new Intl.NumberFormat(language, {
-                        maximumFractionDigits: 4,
-                      }).format(currentPoint.value.score)}
-                    </dd>
-                  </dl>
-                  <p>{t.scoreNote}</p>
-                </>
-              ) : (
-                <p role="status">
-                  {currentPoint.status === "empty"
-                    ? selection.kind === "real"
-                      ? t.noResults
-                      : t.noTestResults
-                    : currentPoint.status === "missing"
-                      ? t.pointUnavailable
-                      : t.explainFailed}
-                </p>
-              )}
-            </section>
-          )}
         </section>
+        {currentPoint && (
+          <ExplanationPanel
+            apiBase={configuration.apiBase}
+            cities={catalogue.value ?? []}
+            point={currentPoint}
+            language={language}
+            selection={selection}
+            summary={snapshot?.summary}
+            close={clearPoint}
+            retry={() =>
+              phase === "error"
+                ? reload()
+                : locate(currentPoint.target, currentPoint.focus)
+            }
+          />
+        )}
       </main>
       {about && <About language={language} close={() => setAbout(false)} />}
     </div>

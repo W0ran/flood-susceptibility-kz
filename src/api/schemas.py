@@ -81,6 +81,7 @@ class City(Schema):
     status: Literal["available", "no_results"]
     results: list[Version]
     results_truncated: bool
+    shap_run_ids: list[str] = Field(default_factory=list)
 
 
 class ClassStatistics(Schema):
@@ -110,6 +111,8 @@ class Summary(Schema):
 class Factor(Schema):
     name: str
     shap: float
+    value: float | None = None
+    value_unit: str | None = None
     importance: float = Field(ge=0)
     share_percent: float = Field(ge=0, le=100)
     unit: Literal["class_1_rf_score"] = "class_1_rf_score"
@@ -126,6 +129,7 @@ class Explain(Schema):
     class_name: str
     base_value: float
     factors: list[Factor]
+    feature_order: list[str]
     additivity_error: float
     additivity_tolerance: float
     boundary_status: str

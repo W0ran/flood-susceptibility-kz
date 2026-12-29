@@ -1,0 +1,14 @@
+**
+!requirements*.txt
+!src/
+!src/model/
+!src/model/*.py
+!src/storage/
+!src/storage/*.py
+!tests/
+!tests/model/
+!tests/model/*.py
+!tests/storage/
+!tests/storage/conftest.py
+!tools/
+!tools/seed_tg30.py

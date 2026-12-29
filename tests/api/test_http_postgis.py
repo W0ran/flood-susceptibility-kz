@@ -73,6 +73,8 @@ def test_real_results_absent(http_api):
 def test_versions_summary_and_district(http_api, api_data):
     client, _ = http_api
     cities = client.get("/api/v1/cities?" + KIND).json()
+    city = next(c for c in cities if c["id"] == "petropavl")
+    assert city["results"][0]["run_id"] in city["shap_run_ids"]
     assert (
         next(c for c in cities if c["id"] == "petropavl")["results"][0]["data_kind"]
         == "synthetic_test"
@@ -113,6 +115,13 @@ def test_exact_pixel_shap_not_district_mean(http_api, api_data):
         )
         assert sum(f.share_percent for f in body.factors) == pytest.approx(100)
         assert all(f.importance == abs(f.shap) for f in body.factors)
+        assert body.feature_order == ["test_signal", "test_aux"]
+        assert [f.name for f in body.factors] == body.feature_order
+        for factor in body.factors:
+            assert factor.value_unit == "test_unit"
+            with rasterio.open(api_data["bundles"]["maps"].parent / f"{factor.name}.tif") as src:
+                assert factor.value == src.read(1)[expected_cell]
+        assert str(api_data["bundles"]["maps"].parent) not in response.text
         assert body.boundary_status == "inside"
         with rasterio.open(api_data["bundles"]["maps"] / "rf_score.tif") as source:
             assert body.score == source.read(1)[expected_cell]
@@ -518,3 +527,59 @@ def run_benchmark(client, api_data, output):
             json.dumps(examples, ensure_ascii=False, indent=2), encoding="utf-8"
         )
         assert all(r["passes_500ms"] for r in report["results"]), "HTTP p95 acceptance failed"
+
+
+@pytest.mark.parametrize(
+    "corrupt",
+    [
+        "training",
+        "maps",
+        "shap",
+        "files",
+        "output",
+        "source",
+        "maps_run",
+        "source_grid",
+        "manifest",
+    ],
+)
+def test_explain_rejects_inconsistent_inputs(http_api, api_data, owner, corrupt):
+    client, _ = http_api
+    pk = api_data["run_pk"]
+    data = owner.execute("SELECT metadata FROM flood.runs WHERE run_pk=%s", (pk,)).fetchone()
+    meta = data["metadata"]
+    if corrupt == "output":
+        meta["shap"]["output_space"] = "unsupported"
+    elif corrupt == "maps_run":
+        meta["maps"]["run_id"] = "wrong-result"
+    elif corrupt == "source_grid":
+        meta["maps"]["source_context"]["grid_id"] = "wrong-grid"
+    elif corrupt == "manifest":
+        meta["maps"]["input_provenance"]["manifest_sha256"] = "0" * 64
+    elif corrupt == "files":
+        meta["shap"]["factor_files"].reverse()
+    elif corrupt == "source":
+        meta["shap"]["source_files"].reverse()
+    else:
+        meta[corrupt]["feature_schema"].reverse()
+    with changed(owner, "runs", "metadata", {"run_pk": pk}, meta):
+        reply = client.get(explain_path(api_data["point"]))
+        assert reply.status_code == 503
+        assert reply.json()["error"]["code"] == "inconsistent_artifact"
+
+
+@pytest.mark.parametrize("field", ["path", "sha256"])
+def test_explain_missing_optional_input(http_api, api_data, owner, field):
+    client, _ = http_api
+    pk = api_data["run_pk"]
+    data = owner.execute("SELECT metadata FROM flood.runs WHERE run_pk=%s", (pk,)).fetchone()
+    meta = data["metadata"]
+    source = meta["shap"]["source_files"][0]
+    source[field] = "https://invalid.example/secret.tif" if field == "path" else "0" * 64
+    with changed(owner, "runs", "metadata", {"run_pk": pk}, meta):
+        reply = client.get(explain_path(api_data["point"]))
+        body = Explain.model_validate(reply.json())
+        assert body.factors[0].value is None
+        assert body.factors[1].value is not None
+        assert body.additivity_error <= body.additivity_tolerance
+        assert "secret" not in reply.text

@@ -68,6 +68,7 @@ def cities(conn, kind):
                 "status": "available" if runs else "no_results",
                 "results": [version(r) for r in runs[:20]],
                 "results_truncated": len(runs) > 20,
+                "shap_run_ids": [r["run_id"] for r in runs[:20] if r["shap_manifest_sha256"]],
             }
         )
     return answer
@@ -120,6 +121,56 @@ def assets(conn, run):
     }
 
 
+def explanation_inputs(run):
+    try:
+        metadata = run["metadata"]
+        shap = metadata["shap"]
+        features = run["feature_schema"]
+        order = [f["name"] for f in features]
+        sources = shap["source_files"]
+        if (
+            not order
+            or len(set(order)) != len(order)
+            or any(
+                metadata[key]["feature_schema"] != features for key in ("training", "maps", "shap")
+            )
+            or [item["feature_id"] for item in sources] != order
+            or shap["factor_files"] != [f"shap_{i:03d}.tif" for i in range(len(order))]
+            or metadata["training"]["model_sha256"] != run["model_id"]
+            or metadata["training"]["split_id"] != run["split_id"]
+            or metadata["maps"]["experiment"] != shap["experiment"]
+            or metadata["training"]["experiment"] != shap["experiment"]
+            or shap["positive_class"] != 1
+            or shap["output_space"] != "class_1_rf_score"
+            or shap["experiment"]["data_kind"] != run["data_kind"]
+            or any(
+                shap[key] != run[key] or metadata["maps"][key] != run[key]
+                for key in (
+                    "city_id",
+                    "grid_id",
+                    "grid_sha256",
+                    "model_id",
+                    "split_id",
+                    "output_space",
+                )
+            )
+            or metadata["maps"]["run_id"] != run["run_id"]
+            or metadata["maps"]["source_context"]
+            != {key: shap[key] for key in ("city_id", "run_id", "grid_id")}
+            or metadata["maps"]["input_provenance"]["manifest_sha256"]
+            != run["shap_manifest_sha256"]
+            or metadata["maps"]["classification_id"] != run["classification_id"]
+            or any(
+                not math.isfinite(shap["config"][key]) or shap["config"][key] < 0
+                for key in ("export_atol", "rtol")
+            )
+        ):
+            raise ValueError
+        return order, sources
+    except (KeyError, TypeError, ValueError):
+        raise APIError(503, "inconsistent_artifact", "Invalid SHAP provenance") from None
+
+
 def explain(conn, store, query):
     if query.city is None:
         rows = conn.execute(
@@ -143,6 +194,7 @@ def explain(conn, store, query):
     run = selected_run(conn, city, query.data_kind, query.run_id)
     if not run["shap_manifest_sha256"]:
         raise APIError(409, "explanation_unavailable", "Selected result has no pixel SHAP bundle")
+    order, sources = explanation_inputs(run)
     registered = assets(conn, run)
     grid = run["grid_definition"]
     raster_context = {}  # Directory-chain validation shared only inside this HTTP request.
@@ -151,7 +203,10 @@ def explain(conn, store, query):
         asset = registered.get((bundle, filename))
         if not asset:
             raise APIError(503, "asset_unavailable", "Required raster asset is unavailable")
-        return store.pixel(asset, grid, query.lon, query.lat, context=raster_context)
+        value, r, c = store.pixel(asset, grid, query.lon, query.lat, context=raster_context)
+        if raster_context.setdefault("cell", (r, c)) != (r, c):
+            raise APIError(503, "inconsistent_artifact", "Raster cells do not match")
+        return value, r, c
 
     valid, row, column = pixel("maps", "valid.tif")
     if valid != 1 or pixel("shap", "valid.tif")[0] != 1:
@@ -161,7 +216,12 @@ def explain(conn, store, query):
     class_value = pixel("maps", "classes.tif")[0]
     base = pixel("shap", "base.tif")[0]
     factors = [
-        {"name": f["name"], "shap": pixel("shap", f"shap_{i:03d}.tif")[0]}
+        {
+            "name": f["name"],
+            "shap": pixel("shap", f"shap_{i:03d}.tif")[0],
+            "value": store.feature_value(sources[i], grid, query, (row, column), raster_context),
+            "value_unit": f["unit"],
+        }
         for i, f in enumerate(run["feature_schema"])
     ]
     absolute_sum = math.fsum(abs(f["shap"]) for f in factors)
@@ -229,6 +289,7 @@ def explain(conn, store, query):
         "class_name": matched[0]["name"],
         "base_value": base,
         "factors": factors,
+        "feature_order": order,
         "additivity_error": error,
         "additivity_tolerance": tolerance,
         "boundary_status": location["status"],

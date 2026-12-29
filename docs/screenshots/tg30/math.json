@@ -1,0 +1,248 @@
+{
+  "verified_cells": 48,
+  "max_residual": 4.842877388000488e-08,
+  "examples": [
+    {
+      "version": {
+        "city": "petropavl",
+        "run_id": "synthetic-maps-v1",
+        "data_kind": "synthetic_test",
+        "model_id": "323b2ca8cc7de6a9e410ad772f465b0b430a20eec60aa5a823ea322b997129a7",
+        "split_id": "691935643424639f74fc16d5cca14ea28490afa5671f015b2841d97d49b14b91",
+        "grid_id": "synthetic-grid",
+        "grid_sha256": "8689ba559d429d8494007ece46a71cb2355ce7bbef1ece9fee0b3ff9f39b856d",
+        "classification_id": "709200f45ea788bedbdc2b51753a2e9fe0f56e25d489f99d637ad5dccacb07eb",
+        "output_space": "class_1_rf_score",
+        "bbox": [
+          67.56112320560412,
+          51.43911628311811,
+          67.56295085313286,
+          51.442373491215285
+        ],
+        "boundaries": [],
+        "boundaries_truncated": false,
+        "score_semantics": "Uncalibrated class-1 RF sampling score; not flood probability"
+      },
+      "lat": 51.44087178281105,
+      "lon": 67.56138557253965,
+      "row": 5,
+      "column": 0,
+      "score": 0.26211652159690857,
+      "class_id": 1,
+      "class_name": "Very low",
+      "base_value": 0.5403226017951965,
+      "factors": [
+        {
+          "name": "test_signal",
+          "shap": -0.22135743498802185,
+          "value": 1.0,
+          "value_unit": "test_unit",
+          "importance": 0.22135743498802185,
+          "share_percent": 79.56599788273688,
+          "unit": "class_1_rf_score"
+        },
+        {
+          "name": "test_aux",
+          "shap": -0.05684863403439522,
+          "value": 20.0,
+          "value_unit": "test_unit",
+          "importance": 0.05684863403439522,
+          "share_percent": 20.434002117263127,
+          "unit": "class_1_rf_score"
+        }
+      ],
+      "feature_order": [
+        "test_signal",
+        "test_aux"
+      ],
+      "additivity_error": 1.1175870895385742e-08,
+      "additivity_tolerance": 1.0263116521596909e-06,
+      "boundary_status": "not_requested",
+      "boundaries": []
+    },
+    {
+      "version": {
+        "city": "petropavl",
+        "run_id": "synthetic-maps-v1",
+        "data_kind": "synthetic_test",
+        "model_id": "323b2ca8cc7de6a9e410ad772f465b0b430a20eec60aa5a823ea322b997129a7",
+        "split_id": "691935643424639f74fc16d5cca14ea28490afa5671f015b2841d97d49b14b91",
+        "grid_id": "synthetic-grid",
+        "grid_sha256": "8689ba559d429d8494007ece46a71cb2355ce7bbef1ece9fee0b3ff9f39b856d",
+        "classification_id": "709200f45ea788bedbdc2b51753a2e9fe0f56e25d489f99d637ad5dccacb07eb",
+        "output_space": "class_1_rf_score",
+        "bbox": [
+          67.56112320560412,
+          51.43911628311811,
+          67.56295085313286,
+          51.442373491215285
+        ],
+        "boundaries": [],
+        "boundaries_truncated": false,
+        "score_semantics": "Uncalibrated class-1 RF sampling score; not flood probability"
+      },
+      "lat": 51.44087707782954,
+      "lon": 67.56181707541884,
+      "row": 5,
+      "column": 1,
+      "score": 0.7324301600456238,
+      "class_id": 4,
+      "class_name": "High",
+      "base_value": 0.5403226017951965,
+      "factors": [
+        {
+          "name": "test_signal",
+          "shap": 0.2162902057170868,
+          "value": 2.0,
+          "value_unit": "test_unit",
+          "importance": 0.2162902057170868,
+          "share_percent": 89.94371418873293,
+          "unit": "class_1_rf_score"
+        },
+        {
+          "name": "test_aux",
+          "shap": -0.02418263629078865,
+          "value": 21.0,
+          "value_unit": "test_unit",
+          "importance": 0.02418263629078865,
+          "share_percent": 10.056285811267067,
+          "unit": "class_1_rf_score"
+        }
+      ],
+      "feature_order": [
+        "test_signal",
+        "test_aux"
+      ],
+      "additivity_error": 1.1175870895385742e-08,
+      "additivity_tolerance": 1.0733430160045623e-06,
+      "boundary_status": "not_requested",
+      "boundaries": []
+    },
+    {
+      "version": {
+        "city": "petropavl",
+        "run_id": "synthetic-maps-v1",
+        "data_kind": "synthetic_test",
+        "model_id": "323b2ca8cc7de6a9e410ad772f465b0b430a20eec60aa5a823ea322b997129a7",
+        "split_id": "691935643424639f74fc16d5cca14ea28490afa5671f015b2841d97d49b14b91",
+        "grid_id": "synthetic-grid",
+        "grid_sha256": "8689ba559d429d8494007ece46a71cb2355ce7bbef1ece9fee0b3ff9f39b856d",
+        "classification_id": "709200f45ea788bedbdc2b51753a2e9fe0f56e25d489f99d637ad5dccacb07eb",
+        "output_space": "class_1_rf_score",
+        "bbox": [
+          67.56112320560412,
+          51.43911628311811,
+          67.56295085313286,
+          51.442373491215285
+        ],
+        "boundaries": [],
+        "boundaries_truncated": false,
+        "score_semantics": "Uncalibrated class-1 RF sampling score; not flood probability"
+      },
+      "lat": 51.442220129926284,
+      "lon": 67.56134320128488,
+      "row": 0,
+      "column": 0,
+      "score": 0.5022982358932495,
+      "class_id": 3,
+      "class_name": "Moderate",
+      "base_value": 0.5403226017951965,
+      "factors": [
+        {
+          "name": "test_signal",
+          "shap": -0.16828866302967072,
+          "value": 1.0,
+          "value_unit": "test_unit",
+          "importance": 0.16828866302967072,
+          "share_percent": 56.368105056451654,
+          "unit": "class_1_rf_score"
+        },
+        {
+          "name": "test_aux",
+          "shap": 0.13026432693004608,
+          "value": 0.0,
+          "value_unit": "test_unit",
+          "importance": 0.13026432693004608,
+          "share_percent": 43.631894943548346,
+          "unit": "class_1_rf_score"
+        }
+      ],
+      "feature_order": [
+        "test_signal",
+        "test_aux"
+      ],
+      "additivity_error": 2.9802322387695312e-08,
+      "additivity_tolerance": 1.0503298235893249e-06,
+      "boundary_status": "not_requested",
+      "boundaries": []
+    },
+    {
+      "version": {
+        "city": "petropavl",
+        "run_id": "synthetic-maps-v1",
+        "data_kind": "synthetic_test",
+        "model_id": "323b2ca8cc7de6a9e410ad772f465b0b430a20eec60aa5a823ea322b997129a7",
+        "split_id": "691935643424639f74fc16d5cca14ea28490afa5671f015b2841d97d49b14b91",
+        "grid_id": "synthetic-grid",
+        "grid_sha256": "8689ba559d429d8494007ece46a71cb2355ce7bbef1ece9fee0b3ff9f39b856d",
+        "classification_id": "709200f45ea788bedbdc2b51753a2e9fe0f56e25d489f99d637ad5dccacb07eb",
+        "output_space": "class_1_rf_score",
+        "bbox": [
+          67.56112320560412,
+          51.43911628311811,
+          67.56295085313286,
+          51.442373491215285
+        ],
+        "boundaries": [],
+        "boundaries_truncated": false,
+        "score_semantics": "Uncalibrated class-1 RF sampling score; not flood probability"
+      },
+      "lat": 51.442225425198785,
+      "lon": 67.56177471686239,
+      "row": 0,
+      "column": 1,
+      "score": 0.7485696077346802,
+      "class_id": 5,
+      "class_name": "Very high",
+      "base_value": 0.5403226017951965,
+      "factors": [
+        {
+          "name": "test_signal",
+          "shap": 0.15733782947063446,
+          "value": 2.0,
+          "value_unit": "test_unit",
+          "importance": 0.15733782947063446,
+          "share_percent": 75.55346534795159,
+          "unit": "class_1_rf_score"
+        },
+        {
+          "name": "test_aux",
+          "shap": 0.05090917646884918,
+          "value": 1.0,
+          "value_unit": "test_unit",
+          "importance": 0.05090917646884918,
+          "share_percent": 24.44653465204841,
+          "unit": "class_1_rf_score"
+        }
+      ],
+      "feature_order": [
+        "test_signal",
+        "test_aux"
+      ],
+      "additivity_error": 0.0,
+      "additivity_tolerance": 1.074956960773468e-06,
+      "boundary_status": "not_requested",
+      "boundaries": []
+    }
+  ],
+  "zero_control": {
+    "kind": "synthetic_test",
+    "case": "constant features, separate TreeSHAP control",
+    "base": 0.5,
+    "score": 0.5,
+    "shap": [
+      0.0,
+      0.0
+    ]
+  }
+}
